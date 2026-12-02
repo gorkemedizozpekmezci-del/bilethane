@@ -48,6 +48,7 @@ async function resetDatabase() {
 }
 
 async function main() {
+  await require("./config/db").ensureDatabase();
   await resetDatabase();
   fs.rmSync(SEED_DIR, { recursive: true, force: true });
   fs.mkdirSync(SEED_DIR, { recursive: true });

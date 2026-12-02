@@ -3,11 +3,13 @@
 MYAZ470 İnternet ve Web Programlama dersi final projesi.
 Konser, maç, talk show, stand-up, tiyatro ve festival biletlerinin satıldığı; **misafir, üye ve VIP üye** olmak üzere üç kullanıcı tipinin farklı yetkilerle kullandığı bir web sitesi.
 
-**Teknolojiler:** Node.js · Express 5 · EJS · Sequelize (SQLite / MySQL) · Bootstrap 5 · express-session · bcrypt · multer · Chart.js
+**Teknolojiler:** Node.js · Express 5 · EJS · Sequelize + MySQL · Bootstrap 5 · express-session · bcrypt · multer · Chart.js
 
 ---
 
 ## Kurulum ve çalıştırma
+
+**Gereksinimler:** Node.js 18+ ve MySQL. En kolay yol [XAMPP](https://www.apachefriends.org/): kurduktan sonra **XAMPP Control Panel**'den **MySQL**'in yanındaki **Start** butonuna basın. Proje XAMPP'ın varsayılan ayarlarıyla (kullanıcı `root`, şifre boş, port `3306`) çalışır; `bilethane` veritabanı ilk çalıştırmada otomatik oluşturulur.
 
 ```bash
 npm install        # paketleri kur
@@ -17,7 +19,11 @@ npm run dev        # geliştirme sunucusu (nodemon)  -> http://localhost:3000
 npm start
 ```
 
+> Windows PowerShell "running scripts is disabled" hatası verirse komutları `npm.cmd run seed`, `npm.cmd run dev` şeklinde yazın.
+>
 > `npm run seed` veritabanını **sıfırlar**. Tekrar çalıştırırsanız tüm veriler örnek verilerle yeniden oluşturulur.
+>
+> Tabloları phpMyAdmin'de görmek için XAMPP'ta Apache'yi de başlatıp http://localhost/phpmyadmin adresinden `bilethane` veritabanını açın.
 
 ### Demo hesaplar
 
@@ -104,11 +110,12 @@ bilethane/
 └── public/               # css, js, img, uploads (yüklenen resimler)
 ```
 
-## MySQL'e geçiş
+## Veritabanı ayarları
 
-Varsayılan veritabanı SQLite'tır (`data/bilethane.sqlite`, kurulum gerektirmez). MySQL kullanmak için:
+Bağlantı ayarları [config/db.js](config/db.js) dosyasındadır (varsayılan: MySQL, `root`, şifresiz, `localhost:3306`, veritabanı `bilethane`). Farklı bir kullanıcı/şifre için dosyadaki `MYSQL` bloğunu düzenleyin veya `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` ortam değişkenlerini verin.
 
-1. MySQL'de boş bir `bilethane` veritabanı oluşturun.
-2. `config/db.js` içindeki `DIALECT` değerini `"mysql"` yapın ve `MYSQL` ayarlarını (kullanıcı, şifre) düzenleyin
-   (veya ortam değişkenleriyle: `DB_DIALECT=mysql DB_USER=root DB_PASS=... npm run seed`).
-3. `npm run seed` ve `npm start`.
+MySQL kurulu olmayan bir bilgisayarda hızlıca denemek için SQLite da desteklenir (veri `data/bilethane.sqlite` dosyasında tutulur):
+
+```powershell
+$env:DB_DIALECT = "sqlite"; npm.cmd run seed; npm.cmd run dev
+```

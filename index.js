@@ -81,6 +81,7 @@ async function migrate() {
 }
 
 (async () => {
+  await require("./config/db").ensureDatabase();
   await sequelize.sync();
   await migrate();
   await sessionConfig.store.sync();
