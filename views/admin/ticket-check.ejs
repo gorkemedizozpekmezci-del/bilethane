@@ -1,0 +1,93 @@
+<%- include('partials/head') %>
+<%
+  const STATES = {
+    valid: { cls: 'is-valid', icon: 'check-circle-fill', label: 'GEÇERLİ', text: 'Bilet geçerli. Girişi onaylayabilirsiniz.' },
+    used: { cls: 'is-used', icon: 'exclamation-triangle-fill', label: 'KULLANILMIŞ', text: 'Bu bilet daha önce kullanılmış. Giriş yapılamaz.' },
+    cancelled: { cls: 'is-bad', icon: 'x-octagon-fill', label: 'İPTAL EDİLMİŞ', text: 'Bu bilet iptal edilmiş. Giriş yapılamaz.' },
+    notfound: { cls: 'is-bad', icon: 'question-octagon-fill', label: 'BULUNAMADI', text: 'Bu koda ait bir bilet yok. Kodu kontrol edin.' },
+  };
+  const s = state ? STATES[state] : null;
+  const ev = ticket ? ticket.Order.Event : null;
+  const sameDay = ev ? new Date(ev.startsAt).toDateString() === new Date().toDateString() : true;
+%>
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="bh-panel mb-4">
+      <div class="bh-panel-head"><i class="bi bi-qr-code-scan"></i> <strong>Bilet kodu</strong></div>
+      <form class="bh-panel-body" method="get" action="/admin/bilet-kontrol">
+        <label class="form-label" for="kod">Biletteki 12 haneli kodu veya QR kodun içeriğini girin</label>
+        <div class="d-flex gap-2">
+          <input class="form-control form-control-lg bh-code-input" id="kod" name="kod" value="<%= input %>" placeholder="ör. 7K2M9QX4ZP3A" autocomplete="off" autofocus required maxlength="100">
+          <button class="btn btn-bh btn-lg text-nowrap"><i class="bi bi-search"></i> Kontrol Et</button>
+        </div>
+        <div class="form-text">QR okuyucu kullanıyorsanız imleç bu kutudayken okutmanız yeterli; okuyucu kodu yazıp Enter'a basar.</div>
+      </form>
+    </div>
+
+    <% if (s) { %>
+      <div class="bh-check-result <%= s.cls %>">
+        <div class="bh-check-status">
+          <i class="bi bi-<%= s.icon %>"></i>
+          <div>
+            <div class="bh-check-label"><%= s.label %></div>
+            <div><%= s.text %></div>
+            <% if (state === 'used') { %><div class="small mt-1">Giriş zamanı: <strong><%= dateTime(ticket.checkedInAt) %></strong></div><% } %>
+          </div>
+        </div>
+
+        <% if (ticket) { %>
+          <div class="bh-check-body">
+            <dl class="row mb-0">
+              <dt class="col-sm-4">Etkinlik</dt><dd class="col-sm-8"><strong><%= ev.title %></strong><br><span class="small text-secondary"><%= dateLong(ev.startsAt) %> · <%= ev.venue %></span></dd>
+              <dt class="col-sm-4">Bilet türü</dt><dd class="col-sm-8"><%= ticket.TicketType.name %> <% if (ticket.TicketType.vipOnly) { %><span class="badge bh-vip-badge">VIP</span><% } %></dd>
+              <dt class="col-sm-4">Bilet sahibi</dt><dd class="col-sm-8"><%= ticket.Order.User.name %> <span class="badge bh-role-<%= ticket.Order.User.role %>"><%= roleLabel(ticket.Order.User.role) %></span></dd>
+              <dt class="col-sm-4">Sipariş / Bilet kodu</dt><dd class="col-sm-8"><code><%= ticket.Order.code %></code> / <code><%= ticket.code %></code></dd>
+            </dl>
+            <% if (!sameDay && state === 'valid') { %>
+              <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-calendar-x"></i> Dikkat: Bu bilet <strong>bugün değil</strong>, <%= dateShort(ev.startsAt) %> tarihli etkinlik için.</div>
+            <% } %>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <% if (state === 'valid') { %>
+                <form action="/admin/bilet-kontrol/<%= ticket.code %>/giris" method="post">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-success btn-lg"><i class="bi bi-door-open"></i> Girişi Onayla</button>
+                </form>
+              <% } else if (state === 'used') { %>
+                <form action="/admin/bilet-kontrol/<%= ticket.code %>/geri-al" method="post" data-confirm="Bu biletin girişi geri alınsın mı? Bilet tekrar kullanılabilir hale gelecek.">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Girişi geri al</button>
+                </form>
+              <% } %>
+              <a href="/admin/bilet-kontrol" class="btn btn-outline-secondary btn-lg">Yeni bilet</a>
+            </div>
+          </div>
+          <% if (eventStats) { const pct = eventStats.total ? Math.round(eventStats.checked / eventStats.total * 100) : 0; %>
+            <div class="bh-check-foot small">
+              Bu etkinliğe giriş yapan: <strong><%= num(eventStats.checked) %> / <%= num(eventStats.total) %></strong> bilet (%<%= pct %>)
+              <div class="progress bh-occ mt-1" role="progressbar" aria-label="Giriş oranı" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width: <%= pct %>%"></div></div>
+            </div>
+          <% } %>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="bh-panel">
+      <div class="bh-panel-head"><i class="bi bi-clock-history"></i> <strong>Son girişler</strong></div>
+      <ul class="list-group list-group-flush">
+        <% recent.forEach(t => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="small">
+              <a href="/admin/bilet-kontrol?kod=<%= t.code %>"><code><%= t.code %></code></a> · <%= t.Order.User.name %>
+              <div class="text-secondary"><%= t.Order.Event.title %> · <%= t.TicketType.name %></div>
+            </div>
+            <span class="small text-secondary text-nowrap"><%= dateTime(t.checkedInAt) %></span>
+          </li>
+        <% }) %>
+        <% if (!recent.length) { %><li class="list-group-item small text-secondary">Henüz giriş yapılmadı.</li><% } %>
+      </ul>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,10 @@
+<% if (locals.flash && flash.length) { %>
+  <div class="container mt-3 bh-flash">
+    <% flash.forEach(f => { %>
+      <div class="alert alert-<%= f.type %> alert-dismissible fade show" role="alert">
+        <%= f.msg %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+      </div>
+    <% }) %>
+  </div>
+<% } %>

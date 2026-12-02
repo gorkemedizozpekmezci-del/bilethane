@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<section class="bh-page-head bh-perforated">
+  <div class="container py-4">
+    <h1 class="h2 mb-1"><i class="bi bi-megaphone"></i> Duyurular &amp; Haberler</h1>
+    <p class="text-secondary mb-0">Satış başlangıçları, tarih değişiklikleri ve BiletHane'den haberler</p>
+  </div>
+</section>
+<section class="container mt-4">
+  <div class="row g-4">
+    <% news.forEach(n => { %>
+      <div class="col-md-6 col-lg-4">
+        <a href="/haber/<%= n.slug %>" class="card bh-news-card h-100">
+          <% if (n.image) { %><img src="<%= n.image %>" class="card-img-top" alt="<%= n.title %>" loading="lazy"><% } %>
+          <div class="card-body">
+            <div class="small text-secondary mb-2">
+              <% if (n.isAnnouncement) { %><span class="badge bh-pill me-1">Duyuru</span><% } else { %><span class="badge bh-badge-navy me-1">Haber</span><% } %>
+              <%= dateShort(n.publishedAt) %>
+            </div>
+            <h2 class="h5 card-title"><%= n.title %></h2>
+            <p class="small text-secondary mb-0"><%= n.summary %></p>
+          </div>
+          <% if (n.Event) { %><div class="card-footer small text-secondary"><i class="bi bi-link-45deg"></i> <%= n.Event.title %></div><% } %>
+        </a>
+      </div>
+    <% }) %>
+    <% if (!news.length) { %><p class="text-secondary">Henüz duyuru yok.</p><% } %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

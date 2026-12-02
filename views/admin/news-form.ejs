@@ -1,0 +1,55 @@
+<%- include('partials/head') %>
+<form action="<%= item.id ? '/admin/haberler/' + item.id : '/admin/haberler' %>?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data">
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <div class="bh-panel">
+        <div class="bh-panel-body">
+          <div class="mb-3">
+            <label class="form-label" for="title">Başlık</label>
+            <input class="form-control" id="title" name="title" value="<%= item.title || '' %>" required maxlength="150">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="summary">Özet</label>
+            <input class="form-control" id="summary" name="summary" value="<%= item.summary || '' %>" maxlength="300">
+          </div>
+          <div>
+            <label class="form-label" for="body">İçerik</label>
+            <textarea class="form-control" id="body" name="body" rows="12" required><%= item.body || '' %></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="bh-panel mb-3">
+        <div class="bh-panel-body">
+          <div class="mb-3">
+            <label class="form-label" for="publishedAt">Yayın tarihi</label>
+            <input type="datetime-local" class="form-control" id="publishedAt" name="publishedAt" value="<%= toInputDate(item.publishedAt) %>">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="eventId">İlgili etkinlik</label>
+            <select class="form-select" id="eventId" name="eventId">
+              <option value="">Yok</option>
+              <% events.forEach(e => { %><option value="<%= e.id %>" <%= item.eventId === e.id ? 'selected' : '' %>><%= e.title %></option><% }) %>
+            </select>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="isAnnouncement" name="isAnnouncement" <%= item.isAnnouncement ? 'checked' : '' %>>
+            <label class="form-check-label" for="isAnnouncement">Duyuru olarak işaretle (yoksa haber)</label>
+          </div>
+          <% if (item.image) { %>
+            <img src="<%= item.image %>" alt="" class="img-fluid rounded mb-2">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="removeImage" name="removeImage">
+              <label class="form-check-label" for="removeImage">Görseli kaldır</label>
+            </div>
+          <% } %>
+          <label class="form-label" for="image">Görsel</label>
+          <input type="file" class="form-control" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+        </div>
+      </div>
+      <button class="btn btn-bh w-100"><i class="bi bi-check-lg"></i> <%= item.id ? 'Kaydet' : 'Yayınla' %></button>
+    </div>
+  </div>
+</form>
+<%- include('partials/foot') %>

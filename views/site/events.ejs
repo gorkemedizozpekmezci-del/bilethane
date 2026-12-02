@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+
+<section class="bh-page-head bh-perforated" <% if (category) { %>style="--c: <%= category.color %>"<% } %>>
+  <div class="container py-4">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small mb-2">
+        <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+        <% if (category) { %>
+          <li class="breadcrumb-item"><a href="/etkinlikler">Etkinlikler</a></li>
+          <li class="breadcrumb-item active" aria-current="page"><%= category.name %></li>
+        <% } else { %>
+          <li class="breadcrumb-item active" aria-current="page">Etkinlikler</li>
+        <% } %>
+      </ol>
+    </nav>
+    <h1 class="h2 mb-0">
+      <% if (category) { %><i class="bi bi-<%= category.icon %>" style="color: <%= category.color %>"></i> <% } %><%= title %>
+    </h1>
+  </div>
+</section>
+
+<section class="container mt-4">
+  <form class="row g-2 align-items-end bh-filter" method="get" action="/etkinlikler">
+    <div class="col-md-4">
+      <label class="form-label small text-secondary" for="q">Ara</label>
+      <input id="q" class="form-control" type="search" name="q" value="<%= q %>" placeholder="Etkinlik adı">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary" for="kategori">Kategori</label>
+      <select id="kategori" class="form-select" name="kategori">
+        <option value="">Tümü</option>
+        <% navCategories.forEach(c => { %>
+          <option value="<%= c.slug %>" <%= category && category.id === c.id ? 'selected' : '' %>><%= c.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary" for="sehir">Şehir</label>
+      <select id="sehir" class="form-select" name="sehir">
+        <option value="">Tümü</option>
+        <% cities.forEach(c => { %>
+          <option value="<%= c %>" <%= city === c ? 'selected' : '' %>><%= c %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-bh"><i class="bi bi-funnel"></i> Filtrele</button>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary" for="tarih">Tarih</label>
+      <select id="tarih" class="form-select" name="tarih">
+        <option value="">Tüm tarihler / özel aralık</option>
+        <% Object.entries(datePresets).forEach(([key, label]) => { %>
+          <option value="<%= key %>" <%= preset === key ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small text-secondary" for="baslangic">Başlangıç</label>
+      <input id="baslangic" class="form-control" type="date" name="baslangic" value="<%= fromStr %>">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small text-secondary" for="bitis">Bitiş</label>
+      <input id="bitis" class="form-control" type="date" name="bitis" value="<%= toStr %>">
+    </div>
+    <div class="col-md-2 d-grid">
+      <% if (filtered) { %><a href="/etkinlikler" class="btn btn-bh-outline"><i class="bi bi-x-lg"></i> Temizle</a><% } %>
+    </div>
+    <div class="col-12">
+      <div class="form-text">Hazır bir tarih seçerseniz başlangıç ve bitiş alanları dikkate alınmaz.</div>
+    </div>
+  </form>
+
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a href="/etkinlikler" class="btn btn-sm <%= !category ? 'btn-bh-chip active' : 'btn-bh-chip' %>">Tümü</a>
+    <% navCategories.forEach(c => { %>
+      <a href="/kategori/<%= c.slug %>" class="btn btn-sm <%= category && category.id === c.id ? 'btn-bh-chip active' : 'btn-bh-chip' %>"><i class="bi bi-<%= c.icon %>"></i> <%= c.name %></a>
+    <% }) %>
+  </div>
+
+  <p class="text-secondary small mt-3">
+    <%= events.length %> etkinlik bulundu
+    <% if (preset) { %> · <i class="bi bi-calendar-range"></i> <%= datePresets[preset] %><% } %>
+    <% if (fromStr || toStr) { %> · <i class="bi bi-calendar-range"></i> <%= fromStr || '…' %> – <%= toStr || '…' %><% } %>
+  </p>
+  <div class="row g-4">
+    <% events.forEach(e => { %>
+      <div class="col-sm-6 col-lg-4 col-xl-3"><%- include('../partials/event-card', { event: e }) %></div>
+    <% }) %>
+  </div>
+  <% if (!events.length) { %>
+    <div class="text-center py-5 text-secondary">
+      <i class="bi bi-calendar-x display-4"></i>
+      <p class="mt-3">Aradığınız kriterlere uygun etkinlik bulunamadı.</p>
+      <a href="/etkinlikler" class="btn btn-bh-outline btn-sm">Filtreleri temizle</a>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/foot') %>

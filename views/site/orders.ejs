@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<section class="container mt-4">
+  <h1 class="h3 mb-4"><i class="bi bi-ticket-detailed"></i> Biletlerim</h1>
+  <% if (!orders.length) { %>
+    <div class="text-center py-5 text-secondary">
+      <i class="bi bi-ticket display-4"></i>
+      <p class="mt-3">Henüz bilet satın almadınız.</p>
+      <a href="/etkinlikler" class="btn btn-bh">Etkinliklere göz at</a>
+    </div>
+  <% } %>
+  <div class="d-grid gap-3">
+    <% orders.forEach(o => { const past = new Date(o.Event.startsAt) < new Date(); %>
+      <a href="/biletlerim/<%= o.code %>" class="bh-order <%= o.status === 'cancelled' ? 'is-cancelled' : '' %>">
+        <img src="<%= o.Event.image || '/static/img/placeholder.svg' %>" alt="">
+        <div class="flex-grow-1">
+          <div class="small text-secondary"><%= o.Event.Category.name %> · Sipariş <%= o.code %></div>
+          <div class="fw-semibold fs-5"><%= o.Event.title %></div>
+          <div class="small text-secondary"><i class="bi bi-calendar-event"></i> <%= dateLong(o.Event.startsAt) %> · <i class="bi bi-geo-alt"></i> <%= o.Event.venue %></div>
+          <div class="small mt-1"><%= o.Tickets.length %> bilet: <%= [...new Set(o.Tickets.map(t => t.TicketType.name))].join(', ') %></div>
+        </div>
+        <div class="text-end">
+          <div class="fw-bold"><%= money(o.total) %></div>
+          <% if (o.status === 'cancelled') { %><span class="badge text-bg-danger">İptal edildi</span>
+          <% } else if (past) { %><span class="badge text-bg-secondary">Geçmiş</span>
+          <% } else { %><span class="badge text-bg-success">Aktif</span><% } %>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

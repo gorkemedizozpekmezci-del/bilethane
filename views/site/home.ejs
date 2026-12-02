@@ -1,0 +1,106 @@
+<%- include('../partials/head') %>
+
+<section class="bh-hero bh-perforated">
+  <div class="container py-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge bh-pill mb-3"><i class="bi bi-ticket-perforated"></i> Konser · Maç · Talk Show · Tiyatro</span>
+        <h1 class="display-4 fw-bold lh-1 mb-3">Sahnenin önü,<br><span class="bh-hero-accent">tribünün en iyisi.</span></h1>
+        <p class="lead text-secondary mb-4">Binlerce etkinlik için biletini saniyeler içinde al. VIP üyeler özel alanlara erişir, ön satışlardan önce yararlanır.</p>
+        <form class="bh-hero-search d-flex gap-2" action="/etkinlikler" method="get">
+          <input class="form-control form-control-lg" type="search" name="q" placeholder="Sanatçı, takım veya etkinlik ara">
+          <button class="btn btn-bh btn-lg px-4"><i class="bi bi-search"></i></button>
+        </form>
+        <% if (!currentUser) { %>
+          <p class="small text-secondary mt-3 mb-0"><i class="bi bi-info-circle"></i> Misafir olarak tüm etkinlikleri ve biletleri görebilirsiniz. Satın almak ve kupon kullanmak için <a href="/kayit">ücretsiz üye olun</a>.</p>
+        <% } %>
+        <div class="bh-hero-stats">
+          <div><strong><%= stats.events %></strong><span>yaklaşan etkinlik</span></div>
+          <div><strong><%= stats.cities %></strong><span>şehir</span></div>
+          <div><strong><%= num(stats.tickets) %></strong><span>satılan bilet</span></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <% if (featured.length) { const f = featured[0]; %>
+          <a href="/etkinlik/<%= f.slug %>" class="bh-hero-feature">
+            <img src="<%= f.image || '/static/img/placeholder.svg' %>" alt="<%= f.title %>">
+            <div class="bh-hero-feature-info">
+              <span class="badge bh-pill mb-2"><i class="bi bi-star-fill"></i> Öne çıkan</span>
+              <h2 class="h4 mb-1"><%= f.title %></h2>
+              <div class="small"><i class="bi bi-calendar-event"></i> <%= dateLong(f.startsAt) %> · <i class="bi bi-geo-alt"></i> <%= f.city %></div>
+            </div>
+          </a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <div class="bh-cat-grid">
+    <% categories.forEach(c => { %>
+      <a href="/kategori/<%= c.slug %>" class="bh-cat-tile" style="--c: <%= c.color %>">
+        <i class="bi bi-<%= c.icon %>"></i>
+        <span><strong><%= c.name %></strong><small class="text-secondary"><%= c.Events.length %> etkinlik</small></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <div class="bh-section-title">
+    <div>
+      <h2 class="h3 mb-0">Yaklaşan Etkinlikler</h2>
+      <p class="text-secondary mb-0">Tarihi yaklaşan etkinlikleri kaçırmayın</p>
+    </div>
+    <a href="/etkinlikler" class="btn btn-sm btn-bh-outline">Tümünü gör <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-4">
+    <% upcomingEvents.forEach(e => { %>
+      <div class="col-sm-6 col-lg-3"><%- include('../partials/event-card', { event: e }) %></div>
+    <% }) %>
+    <% if (!upcomingEvents.length) { %><p class="text-secondary">Şu anda yaklaşan etkinlik yok.</p><% } %>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <div class="bh-vip-banner">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <h2 class="h3 mb-2"><i class="bi bi-gem"></i> VIP üyelikle bir adım önde olun</h2>
+        <p class="mb-0">Konserlerde ayrılmış VIP alanlar, maçlarda VIP loca, talk show'larda ön sıra ve meet &amp; greet. Ayrıca ön satışlara erken erişim, kişi başı 10 bilet hakkı ve VIP'e özel kuponlar.</p>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <a href="/vip" class="btn btn-vip btn-lg">VIP avantajlarını gör</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (news.length) { %>
+<section class="container mt-5">
+  <div class="bh-section-title">
+    <h2 class="h3 mb-0">Duyurular &amp; Haberler</h2>
+    <a href="/haberler" class="btn btn-sm btn-bh-outline">Tüm duyurular <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-4">
+    <% news.forEach(n => { %>
+      <div class="col-md-4">
+        <a href="/haber/<%= n.slug %>" class="card bh-news-card h-100">
+          <% if (n.image) { %><img src="<%= n.image %>" class="card-img-top" alt="<%= n.title %>" loading="lazy"><% } %>
+          <div class="card-body">
+            <div class="small text-secondary mb-1">
+              <% if (n.isAnnouncement) { %><span class="badge bh-pill me-1">Duyuru</span><% } else { %><span class="badge bh-badge-navy me-1">Haber</span><% } %>
+              <%= dateShort(n.publishedAt) %>
+            </div>
+            <h3 class="h6 card-title"><%= n.title %></h3>
+            <p class="small text-secondary mb-0"><%= n.summary %></p>
+          </div>
+        </a>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<%- include('../partials/foot') %>

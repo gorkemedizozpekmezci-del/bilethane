@@ -1,0 +1,67 @@
+<%- include('../partials/head') %>
+<section class="bh-vip-hero bh-perforated">
+  <div class="container py-5 text-center">
+    <i class="bi bi-gem display-3"></i>
+    <h1 class="display-5 fw-bold mt-2">VIP Üyelik</h1>
+    <p class="lead mb-0">Ayrılmış VIP alanlar, ön satış önceliği ve özel kuponlar.</p>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <div class="row g-4">
+    <div class="col-md-6 col-lg-3"><div class="bh-perk"><i class="bi bi-star-fill"></i><h2 class="h6">VIP alanlar</h2><p class="small text-secondary mb-0">20.000 kişilik konserde bile size ayrılmış 5.000 kişilik VIP alan, maçlarda loca, talk show'larda ön sıra.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="bh-perk"><i class="bi bi-lightning-charge-fill"></i><h2 class="h6">Ön satış önceliği</h2><p class="small text-secondary mb-0">Genel satış başlamadan önce biletinizi alın, kuyrukta beklemeyin.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="bh-perk"><i class="bi bi-tags-fill"></i><h2 class="h6">VIP'e özel kuponlar</h2><p class="small text-secondary mb-0">Normal kuponlara ek olarak sadece VIP üyelerin kullanabildiği indirim kodları.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="bh-perk"><i class="bi bi-people-fill"></i><h2 class="h6">10 bilet hakkı</h2><p class="small text-secondary mb-0">Normal üyeler bir etkinlik için 4, VIP üyeler 10 bilet alabilir.</p></div></div>
+  </div>
+
+  <div class="row justify-content-center mt-5">
+    <div class="col-lg-10">
+      <h2 class="h4 text-center mb-3">Üyelik türlerini karşılaştırın</h2>
+      <div class="table-responsive">
+        <table class="table bh-compare align-middle text-center">
+          <thead>
+            <tr><th class="text-start">Özellik</th><th>Misafir</th><th>Üye</th><th class="bh-gold">VIP Üye</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="text-start">Etkinlikleri ve biletleri görme</td><td>✔</td><td>✔</td><td>✔</td></tr>
+            <tr><td class="text-start">Bilet satın alma</td><td class="text-secondary">—</td><td>✔</td><td>✔</td></tr>
+            <tr><td class="text-start">Kupon kodu kullanma</td><td class="text-secondary">—</td><td>✔</td><td>✔</td></tr>
+            <tr><td class="text-start">VIP'e özel kuponlar</td><td class="text-secondary">—</td><td class="text-secondary">—</td><td>✔</td></tr>
+            <tr><td class="text-start">VIP alan / loca / ön sıra biletleri</td><td class="text-secondary">—</td><td class="text-secondary">—</td><td>✔</td></tr>
+            <tr><td class="text-start">Ön satışa erken erişim</td><td class="text-secondary">—</td><td class="text-secondary">—</td><td>✔</td></tr>
+            <tr><td class="text-start">Etkinlik başına bilet limiti</td><td class="text-secondary">—</td><td><%= PER_EVENT_LIMIT.user %></td><td><%= PER_EVENT_LIMIT.vip %></td></tr>
+            <tr><td class="text-start">Soru sorma</td><td class="text-secondary">—</td><td>✔</td><td>✔</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-8 col-lg-5">
+      <div class="card bh-vip-card text-center">
+        <div class="card-body p-4">
+          <div class="small text-uppercase">Yıllık VIP üyelik</div>
+          <div class="display-5 fw-bold my-2"><%= money(VIP_PRICE) %></div>
+          <% if (!currentUser) { %>
+            <p class="small">VIP olmak için önce ücretsiz üye olun.</p>
+            <a href="/kayit" class="btn btn-vip btn-lg w-100">Üye Ol</a>
+            <a href="/giris?next=/vip" class="d-block mt-2 small">Zaten üye misiniz? Giriş yapın</a>
+          <% } else if (currentUser.role === 'vip') { %>
+            <p class="mb-0"><i class="bi bi-check-circle-fill"></i> VIP üyesiniz<% if (currentUser.vipSince) { %> (<%= dateShort(currentUser.vipSince) %> tarihinden beri)<% } %>.</p>
+          <% } else if (currentUser.role === 'user') { %>
+            <form action="/vip/satin-al" method="post" data-confirm="VIP üyelik satın alınsın mı? (Ödeme simülasyondur, gerçek ücret alınmaz.)">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-vip btn-lg w-100"><i class="bi bi-gem"></i> Hemen VIP Ol</button>
+            </form>
+            <p class="small mt-2 mb-0">Ödeme simülasyondur, gerçek ücret alınmaz.</p>
+          <% } else { %>
+            <p class="small mb-0">Yönetici hesapları VIP üyelik alamaz. Kullanıcılara VIP rolünü yönetim panelinden verebilirsiniz.</p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<section class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="card bh-auth-card">
+        <div class="card-body p-4 p-lg-5">
+          <h1 class="h3 mb-1">Giriş Yap</h1>
+          <p class="text-secondary mb-4">Bilet almak ve kupon kullanmak için hesabınıza giriş yapın.</p>
+          <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+          <form method="post" action="/giris">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="mb-3">
+              <label for="email" class="form-label">E-posta</label>
+              <input type="email" class="form-control" id="email" name="email" value="<%= email %>" required autocomplete="email" autofocus>
+            </div>
+            <div class="mb-4">
+              <label for="password" class="form-label">Şifre</label>
+              <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password">
+            </div>
+            <button class="btn btn-bh btn-lg w-100">Giriş Yap</button>
+          </form>
+          <p class="text-center small text-secondary mt-4 mb-0">Hesabınız yok mu? <a href="/kayit">Ücretsiz üye olun</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

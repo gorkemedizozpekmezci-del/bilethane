@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<section class="container mt-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+      <li class="breadcrumb-item"><a href="/haberler">Duyurular</a></li>
+      <li class="breadcrumb-item active" aria-current="page"><%= item.title %></li>
+    </ol>
+  </nav>
+  <div class="row g-5">
+    <article class="col-lg-8">
+      <div class="small text-secondary mb-2">
+        <% if (item.isAnnouncement) { %><span class="badge bh-pill me-1">Duyuru</span><% } else { %><span class="badge bh-badge-navy me-1">Haber</span><% } %>
+        <%= dateLong(item.publishedAt) %>
+      </div>
+      <h1 class="h2"><%= item.title %></h1>
+      <p class="lead text-secondary"><%= item.summary %></p>
+      <% if (item.image) { %><img src="<%= item.image %>" class="img-fluid rounded-4 mb-4" alt="<%= item.title %>"><% } %>
+      <div class="bh-prose"><%= item.body %></div>
+    </article>
+    <aside class="col-lg-4">
+      <% if (item.Event) { %>
+        <h2 class="h6 text-uppercase text-secondary">İlgili etkinlik</h2>
+        <div class="mb-4"><%- include('../partials/event-card', { event: item.Event }) %></div>
+      <% } %>
+      <% if (others.length) { %>
+        <h2 class="h6 text-uppercase text-secondary">Diğer duyurular</h2>
+        <div class="list-group">
+          <% others.forEach(o => { %>
+            <a href="/haber/<%= o.slug %>" class="list-group-item list-group-item-action">
+              <div class="small text-secondary"><%= dateShort(o.publishedAt) %></div>
+              <%= o.title %>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+</section>
+<%- include('../partials/foot') %>

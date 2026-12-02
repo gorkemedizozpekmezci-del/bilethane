@@ -1,0 +1,67 @@
+<%- include('partials/head') %>
+<div class="row">
+  <div class="col-xl-8">
+    <form action="<%= coupon.id ? '/admin/kuponlar/' + coupon.id : '/admin/kuponlar' %>" method="post" class="bh-panel">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="bh-panel-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="code">Kupon kodu</label>
+            <input class="form-control text-uppercase" id="code" name="code" value="<%= coupon.code || '' %>" required maxlength="40" pattern="[A-Za-z0-9_\-]+">
+            <div class="form-text">Harf, rakam, - ve _ kullanılabilir.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="description">Açıklama</label>
+            <input class="form-control" id="description" name="description" value="<%= coupon.description || '' %>" maxlength="200">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="discountType">İndirim türü</label>
+            <select class="form-select" id="discountType" name="discountType">
+              <option value="percent" <%= coupon.discountType === 'percent' ? 'selected' : '' %>>Yüzde (%)</option>
+              <option value="fixed" <%= coupon.discountType === 'fixed' ? 'selected' : '' %>>Sabit tutar (₺)</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="value">Değer</label>
+            <input type="number" min="1" class="form-control" id="value" name="value" value="<%= coupon.value || '' %>" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="minTotal">Minimum sepet tutarı (₺)</label>
+            <input type="number" min="0" class="form-control" id="minTotal" name="minTotal" value="<%= coupon.minTotal || 0 %>">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="categoryId">Geçerli kategori</label>
+            <select class="form-select" id="categoryId" name="categoryId">
+              <option value="">Tüm kategoriler</option>
+              <% categories.forEach(c => { %><option value="<%= c.id %>" <%= coupon.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="usageLimit">Toplam kullanım limiti</label>
+            <input type="number" min="1" class="form-control" id="usageLimit" name="usageLimit" value="<%= coupon.usageLimit || '' %>" placeholder="Sınırsız">
+            <% if (coupon.id) { %><div class="form-text">Şu ana kadar <%= coupon.usedCount %> kez kullanıldı.</div><% } %>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="expiresAt">Son kullanma tarihi</label>
+            <input type="datetime-local" class="form-control" id="expiresAt" name="expiresAt" value="<%= toInputDate(coupon.expiresAt) %>">
+          </div>
+          <div class="col-12">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="vipOnly" name="vipOnly" <%= coupon.vipOnly ? 'checked' : '' %>>
+              <label class="form-check-label" for="vipOnly"><i class="bi bi-gem text-warning"></i> Yalnızca VIP üyeler kullanabilir</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="active" name="active" <%= coupon.active ? 'checked' : '' %>>
+              <label class="form-check-label" for="active">Aktif</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bh-panel-body border-top d-flex gap-2">
+        <button class="btn btn-bh"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="/admin/kuponlar" class="btn btn-outline-secondary">Vazgeç</a>
+      </div>
+    </form>
+  </div>
+</div>
+<%- include('partials/foot') %>

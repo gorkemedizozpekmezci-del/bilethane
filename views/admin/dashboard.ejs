@@ -1,0 +1,126 @@
+<%- include('partials/head') %>
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-3">
+    <div class="bh-kpi d-flex gap-3 align-items-center">
+      <div class="bh-kpi-icon" style="background:#cf4520"><i class="bi bi-cash-stack"></i></div>
+      <div><div class="bh-kpi-value"><%= money(stats.revenue) %></div><div class="bh-kpi-label">Toplam ciro</div></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="bh-kpi d-flex gap-3 align-items-center">
+      <div class="bh-kpi-icon" style="background:#1b2a4e"><i class="bi bi-ticket-perforated"></i></div>
+      <div><div class="bh-kpi-value"><%= num(stats.ticketsSold) %></div><div class="bh-kpi-label">Satılan bilet</div></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="bh-kpi d-flex gap-3 align-items-center">
+      <div class="bh-kpi-icon" style="background:#3f5c9a"><i class="bi bi-eye"></i></div>
+      <div><div class="bh-kpi-value"><%= num(stats.visitors) %></div><div class="bh-kpi-label">Toplam ziyaretçi · <%= stats.online.total %> çevrimiçi</div></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <a href="/admin/sorular" class="bh-kpi d-flex gap-3 align-items-center text-reset">
+      <div class="bh-kpi-icon" style="background:#a8361a"><i class="bi bi-chat-square-dots"></i></div>
+      <div><div class="bh-kpi-value"><%= stats.pendingQuestions %></div><div class="bh-kpi-label">Cevap bekleyen soru</div></div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-xl-8">
+    <div class="bh-panel h-100">
+      <div class="bh-panel-head"><i class="bi bi-graph-up"></i> <strong>Son 14 günde satılan biletler</strong></div>
+      <div class="bh-panel-body"><canvas id="salesChart" height="110" aria-label="Son 14 günde satılan bilet grafiği" role="img"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="bh-panel h-100">
+      <div class="bh-panel-head"><i class="bi bi-pie-chart"></i> <strong>Kategoriye göre ciro</strong></div>
+      <div class="bh-panel-body"><canvas id="categoryChart" aria-label="Kategoriye göre ciro grafiği" role="img"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-xl-8">
+    <div class="bh-panel">
+      <div class="bh-panel-head"><i class="bi bi-bar-chart-steps"></i> <strong>Yaklaşan etkinliklerin doluluk durumu</strong></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Etkinlik</th><th>Genel</th><th>VIP</th><th style="width: 28%">Toplam doluluk</th></tr></thead>
+          <tbody>
+            <% upcoming.forEach(e => {
+                 const normal = capacityInfo(e.TicketTypes.filter(t => !t.vipOnly));
+                 const vip = capacityInfo(e.TicketTypes.filter(t => t.vipOnly));
+                 const all = capacityInfo(e.TicketTypes);
+            %>
+              <tr>
+                <td><a href="/admin/etkinlikler/<%= e.id %>/duzenle"><%= e.title %></a><div class="small text-secondary"><%= e.Category.name %> · <%= dateShort(e.startsAt) %></div></td>
+                <td class="small"><%= num(normal.sold) %> / <%= num(normal.capacity) %></td>
+                <td class="small"><% if (vip.capacity) { %><%= num(vip.sold) %> / <%= num(vip.capacity) %><% } else { %>—<% } %></td>
+                <td>
+                  <div class="progress bh-occ" role="progressbar" aria-label="Doluluk" aria-valuenow="<%= all.percent %>" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar <%= all.percent >= 85 ? 'bg-danger' : all.percent >= 50 ? 'bg-warning' : 'bg-success' %>" style="width: <%= all.percent %>%"></div>
+                  </div>
+                  <small class="text-secondary">%<%= all.percent %></small>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="bh-panel mb-3">
+      <div class="bh-panel-head"><i class="bi bi-people"></i> <strong>Kullanıcılar</strong></div>
+      <div class="bh-panel-body d-flex justify-content-around text-center">
+        <div><div class="fs-4 fw-bold"><%= roles.user %></div><span class="badge bh-role-user">Üye</span></div>
+        <div><div class="fs-4 fw-bold"><%= roles.vip %></div><span class="badge bh-role-vip">VIP</span></div>
+        <div><div class="fs-4 fw-bold"><%= roles.admin %></div><span class="badge bh-role-admin">Yönetici</span></div>
+      </div>
+    </div>
+    <div class="bh-panel">
+      <div class="bh-panel-head"><i class="bi bi-receipt"></i> <strong>Son siparişler</strong> <a href="/admin/siparisler" class="ms-auto small">Tümü</a></div>
+      <ul class="list-group list-group-flush">
+        <% recentOrders.forEach(o => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="small">
+              <strong><%= o.User.name %></strong> <% if (o.User.role === 'vip') { %><span class="badge bh-vip-badge">VIP</span><% } %>
+              <div class="text-secondary"><%= o.Event.title %></div>
+            </div>
+            <div class="text-end small">
+              <div class="fw-semibold <%= o.status === 'cancelled' ? 'text-decoration-line-through text-secondary' : '' %>"><%= money(o.total) %></div>
+              <div class="text-secondary"><%= dateShort(o.createdAt) %></div>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="chartData"><%- JSON.stringify(chart).replace(/</g, '\\u003c') %></script>
+<script src="/vendor/chart.js/chart.umd.js"></script>
+<script>
+  (function () {
+    const data = JSON.parse(document.getElementById("chartData").textContent);
+    new Chart(document.getElementById("salesChart"), {
+      type: "bar",
+      data: { labels: data.dayLabels, datasets: [{ label: "Satılan bilet", data: data.dayTickets, backgroundColor: "#cf4520", borderRadius: 4 }] },
+      options: { animation: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+    new Chart(document.getElementById("categoryChart"), {
+      type: "doughnut",
+      data: { labels: data.categories, datasets: [{ data: data.categoryTotals, backgroundColor: data.categoryColors, borderWidth: 2 }] },
+      options: {
+        animation: false,
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: { callbacks: { label: (c) => ` ${c.label}: ${new Intl.NumberFormat("tr-TR").format(c.raw)} ₺` } },
+        },
+      },
+    });
+  })();
+</script>
+<%- include('partials/foot') %>

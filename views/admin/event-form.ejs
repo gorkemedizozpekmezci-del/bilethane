@@ -1,0 +1,140 @@
+<%- include('partials/head') %>
+<form action="<%= event.id ? '/admin/etkinlikler/' + event.id : '/admin/etkinlikler' %>?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data">
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <div class="bh-panel">
+        <div class="bh-panel-head"><strong>Etkinlik bilgileri</strong>
+          <% if (event.slug) { %><a href="/etkinlik/<%= event.slug %>" target="_blank" rel="noopener" class="ms-auto small"><i class="bi bi-box-arrow-up-right"></i> /etkinlik/<%= event.slug %></a><% } %>
+        </div>
+        <div class="bh-panel-body">
+          <div class="mb-3">
+            <label class="form-label" for="title">Etkinlik adı</label>
+            <input class="form-control" id="title" name="title" value="<%= event.title || '' %>" required maxlength="150">
+            <div class="form-text">Adres (slug) addan otomatik üretilir.</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label" for="categoryId">Kategori</label>
+              <select class="form-select" id="categoryId" name="categoryId" required>
+                <option value="">Seçin</option>
+                <% categories.forEach(c => { %><option value="<%= c.id %>" <%= event.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="venue">Mekan</label>
+              <input class="form-control" id="venue" name="venue" value="<%= event.venue || '' %>" required maxlength="120">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="city">Şehir</label>
+              <input class="form-control" id="city" name="city" value="<%= event.city || '' %>" required maxlength="60">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="summary">Kısa açıklama</label>
+            <input class="form-control" id="summary" name="summary" value="<%= event.summary || '' %>" maxlength="300">
+          </div>
+          <div class="mb-0">
+            <label class="form-label" for="description">Detaylı açıklama</label>
+            <textarea class="form-control" id="description" name="description" rows="7"><%= event.description || '' %></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="bh-panel mb-3">
+        <div class="bh-panel-head"><strong>Tarihler</strong></div>
+        <div class="bh-panel-body">
+          <div class="mb-3">
+            <label class="form-label" for="startsAt">Etkinlik tarihi</label>
+            <input type="datetime-local" class="form-control" id="startsAt" name="startsAt" value="<%= toInputDate(event.startsAt) %>" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="presaleStartsAt"><i class="bi bi-gem text-warning"></i> VIP ön satış başlangıcı <small class="text-secondary">(isteğe bağlı)</small></label>
+            <input type="datetime-local" class="form-control" id="presaleStartsAt" name="presaleStartsAt" value="<%= toInputDate(event.presaleStartsAt) %>">
+          </div>
+          <div>
+            <label class="form-label" for="saleStartsAt">Genel satış başlangıcı</label>
+            <input type="datetime-local" class="form-control" id="saleStartsAt" name="saleStartsAt" value="<%= toInputDate(event.saleStartsAt) %>" required>
+          </div>
+        </div>
+      </div>
+      <div class="bh-panel mb-3">
+        <div class="bh-panel-head"><strong>Görsel ve yayın</strong></div>
+        <div class="bh-panel-body">
+          <% if (event.image) { %>
+            <img src="<%= event.image %>" alt="" class="img-fluid rounded mb-2">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="removeImage" name="removeImage">
+              <label class="form-check-label" for="removeImage">Görseli kaldır</label>
+            </div>
+          <% } %>
+          <input type="file" class="form-control mb-3" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Görsel yükle">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="published" name="published" <%= event.published ? 'checked' : '' %>>
+            <label class="form-check-label" for="published">Sitede yayınla</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="featured" name="featured" <%= event.featured ? 'checked' : '' %>>
+            <label class="form-check-label" for="featured">Ana sayfada öne çıkar</label>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-bh w-100"><i class="bi bi-check-lg"></i> <%= event.id ? 'Kaydet' : 'Etkinliği Oluştur' %></button>
+    </div>
+  </div>
+</form>
+
+<% if (event.id) { %>
+  <div class="bh-panel mt-4" id="biletler">
+    <div class="bh-panel-head"><i class="bi bi-ticket-perforated"></i> <strong>Bilet türleri ve kontenjanlar</strong>
+      <span class="ms-auto small text-secondary">Toplam kapasite: <%= num(ticketTypes.reduce((s, t) => s + t.capacity, 0)) %></span>
+    </div>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>Ad</th><th>Açıklama</th><th style="width:110px">Fiyat (₺)</th><th style="width:120px">Kontenjan</th><th>Satılan</th><th>VIP'e özel</th><th style="width:80px">Sıra</th><th></th></tr></thead>
+        <tbody>
+          <% ticketTypes.forEach(tt => { %>
+            <tr class="bh-tt-row <%= tt.vipOnly ? 'is-vip' : '' %>">
+              <td><input form="tt<%= tt.id %>" class="form-control form-control-sm" name="name" value="<%= tt.name %>" required aria-label="Ad"></td>
+              <td><input form="tt<%= tt.id %>" class="form-control form-control-sm" name="description" value="<%= tt.description %>" aria-label="Açıklama"></td>
+              <td><input form="tt<%= tt.id %>" type="number" min="0" class="form-control form-control-sm" name="price" value="<%= tt.price %>" required aria-label="Fiyat"></td>
+              <td><input form="tt<%= tt.id %>" type="number" min="<%= Math.max(1, tt.sold) %>" class="form-control form-control-sm" name="capacity" value="<%= tt.capacity %>" required aria-label="Kontenjan"></td>
+              <td class="small"><%= num(tt.sold) %></td>
+              <td><div class="form-check"><input form="tt<%= tt.id %>" class="form-check-input" type="checkbox" name="vipOnly" <%= tt.vipOnly ? 'checked' : '' %> aria-label="VIP'e özel"></div></td>
+              <td><input form="tt<%= tt.id %>" type="number" class="form-control form-control-sm" name="sortOrder" value="<%= tt.sortOrder %>" aria-label="Sıra"></td>
+              <td class="text-nowrap">
+                <form id="tt<%= tt.id %>" action="/admin/bilet-turleri/<%= tt.id %>" method="post" class="d-inline">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-sm btn-outline-primary" title="Kaydet" aria-label="Kaydet"><i class="bi bi-check-lg"></i></button>
+                </form>
+                <form action="/admin/bilet-turleri/<%= tt.id %>/sil" method="post" class="d-inline" data-confirm="Bu bilet türü silinsin mi?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil" <%= tt.sold ? 'disabled' : '' %>><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+          <tr class="table-light">
+            <td><input form="ttNew" class="form-control form-control-sm" name="name" placeholder="ör. VIP Alan" required aria-label="Yeni bilet türü adı"></td>
+            <td><input form="ttNew" class="form-control form-control-sm" name="description" placeholder="Kısa açıklama" aria-label="Açıklama"></td>
+            <td><input form="ttNew" type="number" min="0" class="form-control form-control-sm" name="price" placeholder="0" required aria-label="Fiyat"></td>
+            <td><input form="ttNew" type="number" min="1" class="form-control form-control-sm" name="capacity" placeholder="5000" required aria-label="Kontenjan"></td>
+            <td></td>
+            <td><div class="form-check"><input form="ttNew" class="form-check-input" type="checkbox" name="vipOnly" aria-label="VIP'e özel"></div></td>
+            <td><input form="ttNew" type="number" class="form-control form-control-sm" name="sortOrder" value="<%= ticketTypes.length %>" aria-label="Sıra"></td>
+            <td>
+              <form id="ttNew" action="/admin/etkinlikler/<%= event.id %>/bilet-turleri" method="post">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-bh text-nowrap"><i class="bi bi-plus-lg"></i> Ekle</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bh-panel-body small text-secondary border-top">
+      <i class="bi bi-info-circle"></i> "VIP'e özel" işaretli biletleri yalnızca VIP üyeler satın alabilir. Örneğin 20.000 kişilik konserde 15.000 Genel Alan + 5.000 VIP Alan tanımlayabilirsiniz. Satış yapılmış bir türün kontenjanı satılan sayının altına düşürülemez.
+    </div>
+  </div>
+<% } %>
+<%- include('partials/foot') %>

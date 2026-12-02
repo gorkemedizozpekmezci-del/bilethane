@@ -1,0 +1,99 @@
+<%- include('../partials/head') %>
+<section class="bh-page-head bh-perforated">
+  <div class="container py-4">
+    <h1 class="h2 mb-1"><i class="bi bi-person-circle"></i> Profilim</h1>
+    <p class="text-secondary mb-0">Hesap bilgilerinizi ve şifrenizi buradan yönetebilirsiniz.</p>
+  </div>
+</section>
+
+<section class="container mt-4">
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card bh-side-card">
+        <div class="card-body text-center p-4">
+          <div class="bh-avatar mx-auto mb-3"><%= currentUser.name.trim().charAt(0).toLocaleUpperCase('tr-TR') %></div>
+          <h2 class="h5 mb-1"><%= currentUser.name %></h2>
+          <div class="small text-secondary mb-2"><%= currentUser.email %></div>
+          <span class="badge bh-role bh-role-<%= currentUser.role %>"><%= roleLabel(currentUser.role) %></span>
+          <div class="small text-secondary mt-3">
+            Üyelik: <%= dateShort(currentUser.createdAt) %>
+            <% if (currentUser.role === 'vip' && currentUser.vipSince) { %><br>VIP: <%= dateShort(currentUser.vipSince) %> tarihinden beri<% } %>
+          </div>
+        </div>
+        <% if (currentUser.role !== 'admin') { %>
+          <ul class="list-group list-group-flush bh-profile-stats">
+            <li class="list-group-item d-flex justify-content-between"><span>Sipariş</span><strong><%= stats.orderCount %></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Geçerli bilet</span><strong><%= stats.ticketCount %></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Toplam harcama</span><strong><%= money(stats.spent) %></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Sorduğunuz soru</span><strong><%= stats.questionCount %></strong></li>
+          </ul>
+          <div class="card-body d-grid gap-2">
+            <a href="/biletlerim" class="btn btn-bh"><i class="bi bi-ticket-detailed"></i> Biletlerim</a>
+            <% if (currentUser.role === 'user') { %><a href="/vip" class="btn btn-bh-outline"><i class="bi bi-gem"></i> VIP Ol</a><% } %>
+          </div>
+        <% } else { %>
+          <div class="card-body d-grid">
+            <a href="/admin" class="btn btn-bh"><i class="bi bi-speedometer2"></i> Yönetim Paneli</a>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card bh-side-card mb-4">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-3"><i class="bi bi-person-lines-fill"></i> Kişisel bilgiler</h2>
+          <% if (infoErrors.length) { %>
+            <div class="alert alert-danger"><ul class="mb-0 ps-3"><% infoErrors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+          <% } %>
+          <form action="/profil" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="name">Ad Soyad</label>
+                <input class="form-control" id="name" name="name" value="<%= values.name %>" required minlength="2" maxlength="80" autocomplete="name">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="email">E-posta</label>
+                <input class="form-control" type="email" id="email" name="email" value="<%= values.email %>" required autocomplete="email">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="infoPassword">Mevcut şifre <small class="text-secondary">(yalnızca e-posta değişiyorsa)</small></label>
+                <input class="form-control" type="password" id="infoPassword" name="currentPassword" autocomplete="current-password">
+              </div>
+            </div>
+            <button class="btn btn-bh mt-3"><i class="bi bi-check-lg"></i> Bilgileri Kaydet</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card bh-side-card">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-3"><i class="bi bi-shield-lock"></i> Şifre değiştir</h2>
+          <% if (passwordErrors.length) { %>
+            <div class="alert alert-danger"><ul class="mb-0 ps-3"><% passwordErrors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+          <% } %>
+          <form action="/profil/sifre" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label" for="currentPassword">Mevcut şifre</label>
+                <input class="form-control" type="password" id="currentPassword" name="currentPassword" required autocomplete="current-password">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="newPassword">Yeni şifre</label>
+                <input class="form-control" type="password" id="newPassword" name="newPassword" required minlength="6" autocomplete="new-password">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="newPassword2">Yeni şifre (tekrar)</label>
+                <input class="form-control" type="password" id="newPassword2" name="newPassword2" required minlength="6" autocomplete="new-password">
+              </div>
+            </div>
+            <button class="btn btn-bh mt-3"><i class="bi bi-key"></i> Şifreyi Değiştir</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

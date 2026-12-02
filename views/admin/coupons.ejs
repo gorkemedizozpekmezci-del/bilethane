@@ -1,0 +1,42 @@
+<%- include('partials/head') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-secondary mb-0">Kuponları üyeler ve VIP üyeler kullanabilir; misafirler kullanamaz. Her kupon kişi başı bir kez kullanılabilir.</p>
+  <a href="/admin/kuponlar/yeni" class="btn btn-bh text-nowrap"><i class="bi bi-plus-lg"></i> Yeni Kupon</a>
+</div>
+<div class="bh-panel">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Kod</th><th>İndirim</th><th>Kimler kullanabilir</th><th>Kısıtlar</th><th>Kullanım</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+      <tbody>
+        <% coupons.forEach(c => { const expired = c.expiresAt && new Date(c.expiresAt) < new Date(); %>
+          <tr>
+            <td><code class="fs-6"><%= c.code %></code><div class="small text-secondary"><%= c.description %></div></td>
+            <td class="fw-semibold"><%= c.discountType === 'percent' ? '%' + c.value : money(c.value) %></td>
+            <td><% if (c.vipOnly) { %><span class="badge bh-vip-badge">Yalnızca VIP</span><% } else { %><span class="badge text-bg-light border">Üye + VIP</span><% } %></td>
+            <td class="small">
+              <% if (c.Category) { %><div><i class="bi bi-tag"></i> <%= c.Category.name %></div><% } %>
+              <% if (c.minTotal) { %><div>Min. <%= money(c.minTotal) %></div><% } %>
+              <% if (c.expiresAt) { %><div class="<%= expired ? 'text-danger' : '' %>">Son: <%= dateShort(c.expiresAt) %></div><% } %>
+              <% if (!c.Category && !c.minTotal && !c.expiresAt) { %><span class="text-secondary">—</span><% } %>
+            </td>
+            <td class="small"><%= c.usedCount %><%= c.usageLimit ? ' / ' + c.usageLimit : '' %></td>
+            <td>
+              <% if (!c.active) { %><span class="badge text-bg-secondary">Pasif</span>
+              <% } else if (expired) { %><span class="badge text-bg-danger">Süresi doldu</span>
+              <% } else if (c.usageLimit && c.usedCount >= c.usageLimit) { %><span class="badge text-bg-warning">Limit doldu</span>
+              <% } else { %><span class="badge text-bg-success">Aktif</span><% } %>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="/admin/kuponlar/<%= c.id %>/duzenle" class="btn btn-sm btn-outline-primary" title="Düzenle" aria-label="Düzenle"><i class="bi bi-pencil"></i></a>
+              <form action="/admin/kuponlar/<%= c.id %>/sil" method="post" class="d-inline" data-confirm="Kupon silinsin mi?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partials/foot') %>

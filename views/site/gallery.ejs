@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<section class="bh-page-head bh-perforated">
+  <div class="container py-4">
+    <h1 class="h2 mb-1"><i class="bi bi-images"></i> Galeri</h1>
+    <p class="text-secondary mb-0">Geçmiş etkinliklerden ve mekanlardan kareler</p>
+  </div>
+</section>
+<section class="container mt-4">
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="/galeri" class="btn btn-sm <%= !eventId ? 'btn-bh-chip active' : 'btn-bh-chip' %>">Tümü</a>
+    <% eventsWithImages.forEach(e => { %>
+      <a href="/galeri?etkinlik=<%= e.id %>" class="btn btn-sm <%= eventId === e.id ? 'btn-bh-chip active' : 'btn-bh-chip' %>"><%= e.title %></a>
+    <% }) %>
+  </div>
+  <div class="bh-masonry">
+    <% images.forEach(g => { %>
+      <figure class="bh-masonry-item">
+        <a href="<%= g.filename %>" data-lightbox data-title="<%= g.title %>"><img src="<%= g.filename %>" alt="<%= g.title %>" loading="lazy"></a>
+        <figcaption class="small">
+          <%= g.title %>
+          <% if (g.Event) { %><br><a href="/etkinlik/<%= g.Event.slug %>" class="text-secondary"><i class="bi bi-link-45deg"></i> <%= g.Event.title %></a><% } %>
+        </figcaption>
+      </figure>
+    <% }) %>
+  </div>
+  <% if (!images.length) { %><p class="text-secondary">Galeride henüz resim yok.</p><% } %>
+</section>
+<%- include('../partials/lightbox') %>
+<%- include('../partials/foot') %>

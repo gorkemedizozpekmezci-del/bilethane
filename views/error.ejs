@@ -1,0 +1,8 @@
+<%- include('partials/head') %>
+<section class="container py-5 text-center">
+  <div class="bh-error-code"><%= locals.code || 'Hata' %></div>
+  <h1 class="h3"><%= title %></h1>
+  <p class="text-secondary"><%= message %></p>
+  <a href="/" class="btn btn-bh mt-2"><i class="bi bi-house"></i> Ana sayfaya dön</a>
+</section>
+<%- include('partials/foot') %>

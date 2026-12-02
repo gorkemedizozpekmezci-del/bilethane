@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link <%= !status ? 'active' : '' %>" href="/admin/siparisler">Tümü</a></li>
+  <li class="nav-item"><a class="nav-link <%= status === 'paid' ? 'active' : '' %>" href="/admin/siparisler?durum=paid">Ödenen</a></li>
+  <li class="nav-item"><a class="nav-link <%= status === 'cancelled' ? 'active' : '' %>" href="/admin/siparisler?durum=cancelled">İptal edilen</a></li>
+</ul>
+<div class="bh-panel">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Sipariş</th><th>Kullanıcı</th><th>Etkinlik</th><th>Bilet</th><th>Kupon</th><th class="text-end">Tutar</th><th>Durum</th><th>Tarih</th></tr></thead>
+      <tbody>
+        <% orders.forEach(o => { %>
+          <tr>
+            <td><a href="/biletlerim/<%= o.code %>" target="_blank" rel="noopener"><code><%= o.code %></code></a></td>
+            <td class="small"><%= o.User.name %> <% if (o.User.role === 'vip') { %><span class="badge bh-vip-badge">VIP</span><% } %><div class="text-secondary"><%= o.User.email %></div></td>
+            <td class="small"><%= o.Event.title %></td>
+            <td><%= o.Tickets.length %></td>
+            <td class="small"><% if (o.couponCode) { %><code><%= o.couponCode %></code><div class="text-success">−<%= money(o.discount) %></div><% } else { %>—<% } %></td>
+            <td class="text-end fw-semibold"><%= money(o.total) %></td>
+            <td><% if (o.status === 'paid') { %><span class="badge text-bg-success">Ödendi</span><% } else { %><span class="badge text-bg-danger">İptal</span><% } %></td>
+            <td class="small text-nowrap"><%= dateTime(o.createdAt) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partials/foot') %>

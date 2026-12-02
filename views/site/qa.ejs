@@ -1,0 +1,74 @@
+<%- include('../partials/head') %>
+<section class="bh-page-head bh-perforated">
+  <div class="container py-4">
+    <h1 class="h2 mb-1"><i class="bi bi-chat-square-text"></i> Soru-Cevap</h1>
+    <p class="text-secondary mb-0">Bilet, ödeme, üyelik ve etkinliklerle ilgili sorular</p>
+  </div>
+</section>
+<section class="container mt-4">
+  <div class="row g-5">
+    <div class="col-lg-7">
+      <h2 class="h4 mb-3">Genel Sorular</h2>
+      <div class="accordion" id="generalQa">
+        <% general.forEach((q, i) => { %>
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button <%= i ? 'collapsed' : '' %>" type="button" data-bs-toggle="collapse" data-bs-target="#q<%= q.id %>" aria-expanded="<%= i ? 'false' : 'true' %>" aria-controls="q<%= q.id %>"><%= q.body %></button>
+            </h3>
+            <div id="q<%= q.id %>" class="accordion-collapse collapse <%= i ? '' : 'show' %>" data-bs-parent="#generalQa">
+              <div class="accordion-body">
+                <div class="bh-prose"><%= q.answer %></div>
+                <div class="small text-secondary mt-2">Soran: <%= q.User ? q.User.name : 'Üye' %> · Cevap: <%= dateShort(q.answeredAt) %></div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+      <% if (!general.length) { %><p class="text-secondary">Henüz cevaplanmış genel soru yok.</p><% } %>
+
+      <% if (eventQuestions.length) { %>
+        <h2 class="h4 mt-5 mb-3">Etkinliklerden Son Cevaplar</h2>
+        <% eventQuestions.forEach(q => { %>
+          <div class="bh-qa">
+            <div class="small mb-1"><a href="/etkinlik/<%= q.Event.slug %>#sorular"><i class="bi bi-calendar-event"></i> <%= q.Event.title %></a></div>
+            <div class="bh-qa-q"><i class="bi bi-question-circle"></i> <span><%= q.body %></span></div>
+            <div class="bh-qa-a"><i class="bi bi-reply-fill"></i> <span><%= q.answer %></span></div>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+    <div class="col-lg-5">
+      <div class="card bh-side-card">
+        <div class="card-body">
+          <h2 class="h5"><i class="bi bi-pencil-square"></i> Soru Sor</h2>
+          <% if (currentUser) { %>
+            <form action="/soru" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <textarea name="body" class="form-control" rows="4" minlength="10" maxlength="1000" required placeholder="Sorunuzu yazın. Etkinliğe özel sorular için etkinlik sayfasını kullanabilirsiniz." aria-label="Sorunuz"></textarea>
+              <button class="btn btn-bh mt-2 w-100"><i class="bi bi-send"></i> Gönder</button>
+            </form>
+          <% } else { %>
+            <p class="text-secondary small mb-2">Misafirler soruları okuyabilir. Soru sormak için giriş yapmanız gerekir.</p>
+            <a href="/giris?next=/soru-cevap" class="btn btn-bh w-100">Giriş Yap</a>
+          <% } %>
+        </div>
+      </div>
+      <% if (myPending.length) { %>
+        <div class="card bh-side-card mt-4">
+          <div class="card-body">
+            <h2 class="h6">Cevap bekleyen sorularınız</h2>
+            <ul class="list-unstyled small mb-0">
+              <% myPending.forEach(q => { %>
+                <li class="mb-2">
+                  <span class="badge text-bg-secondary">Bekliyor</span> <%= q.body %>
+                  <% if (q.Event) { %><br><a href="/etkinlik/<%= q.Event.slug %>" class="text-secondary"><%= q.Event.title %></a><% } %>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

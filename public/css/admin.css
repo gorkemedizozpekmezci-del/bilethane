@@ -1,0 +1,53 @@
+/* BiletHane - yönetim paneli */
+body.bh-admin { background: #fff6ea; }
+.bh-admin-wrap { display: flex; min-height: 100vh; }
+/* Bootstrap, geniş ekranda .offcanvas-lg arka planını şeffaf yapar; bu yüzden !important */
+.bh-sidebar { width: 250px; flex: none; background: #1b2a4e !important; color: #b8c1d9; }
+@media (min-width: 992px) { .bh-sidebar { position: sticky; top: 0; height: 100vh; } }
+.bh-sidebar.offcanvas-lg { --bs-offcanvas-bg: #1b2a4e; --bs-offcanvas-color: #b8c1d9; }
+.bh-admin-brand { color: #fff; font-weight: 800; font-size: 1.15rem; }
+.bh-admin-brand i { color: #cf4520; }
+.bh-admin-brand small { font-weight: 400; color: #9ca3c4; font-size: .75rem; }
+.bh-sidebar .nav-link { color: #b8c1d9; border-radius: .5rem; padding: .55rem .75rem; display: flex; gap: .6rem; align-items: center; }
+.bh-sidebar .nav-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.bh-sidebar .nav-link.active { background: #cf4520; color: #fff; }
+.bh-admin-main { flex: 1; min-width: 0; }
+.bh-admin-top { display: flex; align-items: center; gap: .75rem; padding: .9rem 1.5rem; background: #fff; border-bottom: 1px solid #e5e7f0; position: sticky; top: 0; z-index: 10; }
+.bh-panel { background: #fff; border: 1px solid #e5e7f0; border-radius: .9rem; }
+.bh-panel > .bh-panel-head { padding: .9rem 1.1rem; border-bottom: 1px solid #eef0f6; display: flex; align-items: center; gap: .5rem; }
+.bh-panel > .bh-panel-body { padding: 1.1rem; }
+.bh-kpi { background: #fff; border: 1px solid #e5e7f0; border-radius: .9rem; padding: 1.1rem; height: 100%; }
+.bh-kpi .bh-kpi-icon { width: 42px; height: 42px; border-radius: .7rem; display: grid; place-items: center; font-size: 1.2rem; color: #fff; }
+.bh-kpi .bh-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bh-kpi .bh-kpi-label { color: #6b7194; font-size: .85rem; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+.bh-thumb { width: 72px; aspect-ratio: 16/9; object-fit: cover; border-radius: .35rem; }
+.bh-vip-badge { background: #fdf0d2; color: #7a5608; border: 1px solid #e0a526; font-weight: 600; }
+.bh-role-user { background: #64748b; }
+.bh-role-vip { background: #e0a526; color: #2b2005; }
+.bh-role-admin { background: #dc2626; }
+.bh-tt-row.is-vip { background: #fdf0d2; }
+.bh-gallery-admin img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: .5rem; }
+.btn-bh { background: #cf4520; color: #fff; border: 1px solid #cf4520; }
+.btn-bh:hover, .btn-bh:focus { background: #ad3716; border-color: #ad3716; color: #fff; }
+.bh-occ { height: 8px; }
+
+/* Bağlantılar sitenin vurgu rengini kullanır */
+.bh-admin-main a:not(.btn):not(.nav-link) { color: #ad3716; }
+.bh-admin-main .nav-pills .nav-link.active { background: #1b2a4e; }
+.bh-admin-main .nav-pills .nav-link { color: #1b2a4e; }
+
+/* Kapıda bilet kontrolü */
+.bh-code-input { font-family: SFMono-Regular, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; }
+.bh-check-result { background: #fff; border-radius: .9rem; overflow: hidden; border: 2px solid #e5e7f0; }
+.bh-check-status { display: flex; gap: 1rem; align-items: center; padding: 1.25rem 1.5rem; color: #fff; }
+.bh-check-status > i { font-size: 2.75rem; }
+.bh-check-label { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
+.bh-check-result.is-valid { border-color: #2e8b57; }
+.bh-check-result.is-valid .bh-check-status { background: #2e8b57; }
+.bh-check-result.is-used { border-color: #b86e00; }
+.bh-check-result.is-used .bh-check-status { background: #b86e00; }
+.bh-check-result.is-bad { border-color: #c23a2b; }
+.bh-check-result.is-bad .bh-check-status { background: #c23a2b; }
+.bh-check-body { padding: 1.25rem 1.5rem; }
+.bh-check-foot { padding: .9rem 1.5rem; border-top: 1px solid #eef0f6; background: #fafafa; }

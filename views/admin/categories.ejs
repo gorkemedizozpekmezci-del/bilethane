@@ -1,0 +1,48 @@
+<%- include('partials/head') %>
+<div class="bh-panel">
+  <div class="bh-panel-head"><strong>Kategoriler</strong><span class="ms-auto small text-secondary">İkon adları için: <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icons</a></span></div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th style="width:50px"></th><th>Ad</th><th>Slug</th><th>İkon</th><th>Renk</th><th style="width:80px">Sıra</th><th>Etkinlik</th><th></th></tr></thead>
+      <tbody>
+        <% categories.forEach(c => { %>
+          <tr>
+            <td><i class="bi bi-<%= c.icon %> fs-4" style="color: <%= c.color %>"></i></td>
+            <td><input form="cat<%= c.id %>" class="form-control form-control-sm" name="name" value="<%= c.name %>" required aria-label="Ad"></td>
+            <td><code>/kategori/<%= c.slug %></code></td>
+            <td><input form="cat<%= c.id %>" class="form-control form-control-sm" name="icon" value="<%= c.icon %>" aria-label="İkon"></td>
+            <td><input form="cat<%= c.id %>" type="color" class="form-control form-control-sm form-control-color" name="color" value="<%= c.color %>" aria-label="Renk"></td>
+            <td><input form="cat<%= c.id %>" type="number" class="form-control form-control-sm" name="sortOrder" value="<%= c.sortOrder %>" aria-label="Sıra"></td>
+            <td><%= c.Events.length %></td>
+            <td class="text-nowrap">
+              <form id="cat<%= c.id %>" action="/admin/kategoriler/<%= c.id %>" method="post" class="d-inline">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-outline-primary" title="Kaydet" aria-label="Kaydet"><i class="bi bi-check-lg"></i></button>
+              </form>
+              <form action="/admin/kategoriler/<%= c.id %>/sil" method="post" class="d-inline" data-confirm="Kategori silinsin mi?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil" <%= c.Events.length ? 'disabled' : '' %>><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+        <tr class="table-light">
+          <td></td>
+          <td><input form="catNew" class="form-control form-control-sm" name="name" placeholder="ör. Opera" required aria-label="Yeni kategori adı"></td>
+          <td class="small text-secondary">otomatik</td>
+          <td><input form="catNew" class="form-control form-control-sm" name="icon" placeholder="music-note-beamed" aria-label="İkon"></td>
+          <td><input form="catNew" type="color" class="form-control form-control-sm form-control-color" name="color" value="#3f5c9a" aria-label="Renk"></td>
+          <td><input form="catNew" type="number" class="form-control form-control-sm" name="sortOrder" value="<%= categories.length + 1 %>" aria-label="Sıra"></td>
+          <td></td>
+          <td>
+            <form id="catNew" action="/admin/kategoriler" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-sm btn-bh text-nowrap"><i class="bi bi-plus-lg"></i> Ekle</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partials/foot') %>

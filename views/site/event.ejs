@@ -1,0 +1,198 @@
+<%- include('../partials/head') %>
+<% const isVip = currentUser && currentUser.role === 'vip'; const cap = capacityInfo(event.TicketTypes); %>
+
+<section class="bh-event-hero bh-perforated" style="--bg: url('<%= event.image || '/static/img/placeholder.svg' %>'); --c: <%= event.Category.color %>">
+  <div class="container py-5">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small mb-3">
+        <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+        <li class="breadcrumb-item"><a href="/kategori/<%= event.Category.slug %>"><%= event.Category.name %></a></li>
+        <li class="breadcrumb-item active" aria-current="page"><%= event.title %></li>
+      </ol>
+    </nav>
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5">
+        <img class="bh-event-poster" src="<%= event.image || '/static/img/placeholder.svg' %>" alt="<%= event.title %>">
+      </div>
+      <div class="col-lg-7">
+        <span class="bh-cat-badge position-static" style="--c: <%= event.Category.color %>"><i class="bi bi-<%= event.Category.icon %>"></i> <%= event.Category.name %></span>
+        <h1 class="display-6 fw-bold mt-2"><%= event.title %></h1>
+        <p class="lead text-secondary"><%= event.summary %></p>
+        <ul class="list-unstyled bh-event-meta">
+          <li><i class="bi bi-calendar-event"></i> <%= dateLong(event.startsAt) %></li>
+          <li><i class="bi bi-geo-alt"></i> <%= event.venue %>, <%= event.city %></li>
+          <li><i class="bi bi-people"></i> <%= num(cap.capacity) %> kişilik kapasite · %<%= cap.percent %> dolu</li>
+        </ul>
+        <% if (phase === 'past') { %>
+          <span class="badge text-bg-secondary fs-6">Etkinlik sona erdi</span>
+        <% } else { %>
+          <div class="bh-countdown" data-countdown="<%= iso(event.startsAt) %>">
+            <div><strong data-d>-</strong><span>gün</span></div>
+            <div><strong data-h>-</strong><span>saat</span></div>
+            <div><strong data-m>-</strong><span>dakika</span></div>
+            <div><strong data-s>-</strong><span>saniye</span></div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <div class="row g-5">
+    <div class="col-lg-7 order-2 order-lg-1">
+      <h2 class="h4">Etkinlik Hakkında</h2>
+      <div class="bh-prose text-secondary"><%= event.description %></div>
+
+      <% if (news.length) { %>
+        <h2 class="h5 mt-5"><i class="bi bi-megaphone"></i> Bu etkinlikle ilgili duyurular</h2>
+        <div class="list-group">
+          <% news.forEach(n => { %>
+            <a href="/haber/<%= n.slug %>" class="list-group-item list-group-item-action">
+              <div class="d-flex justify-content-between"><strong><%= n.title %></strong><small class="text-secondary"><%= dateShort(n.publishedAt) %></small></div>
+              <small class="text-secondary"><%= n.summary %></small>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (gallery.length) { %>
+        <h2 class="h5 mt-5"><i class="bi bi-images"></i> Galeri</h2>
+        <div class="row g-2">
+          <% gallery.forEach(g => { %>
+            <div class="col-6 col-md-3">
+              <a href="<%= g.filename %>" class="bh-gallery-thumb" data-lightbox data-title="<%= g.title %>"><img src="<%= g.filename %>" alt="<%= g.title %>" loading="lazy"></a>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <h2 class="h4 mt-5" id="sorular"><i class="bi bi-chat-square-text"></i> Soru-Cevap</h2>
+      <% if (!questions.length) { %><p class="text-secondary">Henüz soru sorulmamış. İlk soruyu siz sorun!</p><% } %>
+      <% questions.forEach(q => { %>
+        <div class="bh-qa">
+          <div class="bh-qa-q"><i class="bi bi-question-circle"></i> <span><%= q.body %></span></div>
+          <div class="small text-secondary ms-4"><%= q.User ? q.User.name : 'Üye' %> · <%= dateShort(q.createdAt) %></div>
+          <% if (q.answer) { %>
+            <div class="bh-qa-a"><i class="bi bi-reply-fill"></i> <span><%= q.answer %></span></div>
+          <% } else { %>
+            <div class="ms-4 mt-1"><span class="badge text-bg-secondary">Cevap bekleniyor (yalnızca siz görüyorsunuz)</span></div>
+          <% } %>
+        </div>
+      <% }) %>
+      <% if (currentUser) { %>
+        <form action="/soru" method="post" class="mt-3">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="eventId" value="<%= event.id %>">
+          <label for="qbody" class="form-label">Bu etkinlikle ilgili bir sorunuz mu var?</label>
+          <textarea id="qbody" name="body" class="form-control" rows="3" minlength="10" maxlength="1000" required placeholder="Örn: Kapılar saat kaçta açılıyor?"></textarea>
+          <button class="btn btn-bh-outline btn-sm mt-2"><i class="bi bi-send"></i> Soru Gönder</button>
+        </form>
+      <% } else { %>
+        <p class="small text-secondary mt-3">Soru sormak için <a href="/giris?next=/etkinlik/<%= event.slug %>">giriş yapın</a>.</p>
+      <% } %>
+    </div>
+
+    <div class="col-lg-5 order-1 order-lg-2">
+      <div class="card bh-ticket-box sticky-lg-top">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span class="fw-semibold"><i class="bi bi-ticket-perforated"></i> Biletler</span>
+          <% if (currentUser && currentUser.role !== 'admin') { %>
+            <span class="badge bh-role bh-role-<%= currentUser.role %>"><%= roleLabel(currentUser.role) %></span>
+          <% } else if (!currentUser) { %>
+            <span class="badge text-bg-secondary">Misafir</span>
+          <% } %>
+        </div>
+        <div class="card-body">
+          <% if (phase === 'presale') { %>
+            <div class="alert bh-alert-gold small">
+              <i class="bi bi-gem"></i> <strong>VIP ön satış devam ediyor.</strong> Genel satış <strong><%= dateLong(event.saleStartsAt) %></strong> tarihinde başlayacak.
+            </div>
+          <% } else if (phase === 'soon') { %>
+            <div class="alert alert-secondary small">
+              <i class="bi bi-hourglass-split"></i> Satış henüz başlamadı.<br>
+              <% if (event.presaleStartsAt) { %><i class="bi bi-gem bh-text-vip"></i> VIP ön satış: <strong><%= dateLong(event.presaleStartsAt) %></strong><br><% } %>
+              <i class="bi bi-ticket"></i> Genel satış: <strong><%= dateLong(event.saleStartsAt) %></strong>
+            </div>
+          <% } %>
+
+          <form action="/sepet" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="eventId" value="<%= event.id %>">
+            <% event.TicketTypes.forEach(tt => {
+                 const left = tt.capacity - tt.sold;
+                 const locked = tt.vipOnly && !isVip;
+                 const pct = Math.round(tt.sold / tt.capacity * 100);
+                 const maxQty = Math.min(left, remainingLimit);
+            %>
+              <div class="bh-ticket-row <%= tt.vipOnly ? 'is-vip' : '' %> <%= locked ? 'is-locked' : '' %>">
+                <div class="flex-grow-1">
+                  <div class="fw-semibold">
+                    <%= tt.name %>
+                    <% if (tt.vipOnly) { %><span class="badge bh-vip-badge ms-1"><i class="bi bi-gem"></i> VIP'e özel</span><% } %>
+                  </div>
+                  <% if (tt.description) { %><div class="small text-secondary"><%= tt.description %></div><% } %>
+                  <div class="small mt-1">
+                    <% if (left <= 0) { %>
+                      <span class="text-danger fw-semibold">Tükendi</span>
+                    <% } else if (left <= Math.max(20, tt.capacity * 0.1)) { %>
+                      <span class="bh-text-low fw-semibold"><i class="bi bi-lightning-charge"></i> Son <%= num(left) %> bilet!</span>
+                    <% } else { %>
+                      <span class="text-secondary"><%= num(left) %> / <%= num(tt.capacity) %> yer kaldı</span>
+                    <% } %>
+                  </div>
+                  <div class="progress bh-progress mt-1" role="progressbar" aria-label="Doluluk" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar <%= tt.vipOnly ? 'bh-gold-bg' : '' %>" style="width: <%= pct %>%"></div>
+                  </div>
+                </div>
+                <div class="text-end ms-3" style="min-width: 110px">
+                  <div class="fw-bold fs-5"><%= money(tt.price) %></div>
+                  <% if (locked) { %>
+                    <span class="small bh-text-vip"><i class="bi bi-lock-fill"></i> Yalnızca VIP</span>
+                  <% } else if (!block && left > 0 && maxQty > 0) { %>
+                    <select name="qty[t<%= tt.id %>]" class="form-select form-select-sm mt-1" aria-label="<%= tt.name %> adet">
+                      <% for (let i = 0; i <= maxQty; i++) { %><option value="<%= i %>"><%= i %> adet</option><% } %>
+                    </select>
+                  <% } %>
+                </div>
+              </div>
+            <% }) %>
+            <% if (!event.TicketTypes.length) { %><p class="text-secondary small">Bu etkinlik için henüz bilet tanımlanmadı.</p><% } %>
+
+            <% if (!block && event.TicketTypes.length) { %>
+              <% if (remainingLimit > 0) { %>
+                <button class="btn btn-bh btn-lg w-100 mt-3"><i class="bi bi-cart-check"></i> Devam Et</button>
+                <p class="small text-secondary mt-2 mb-0 text-center">
+                  <%= roleLabel(currentUser.role) %> olarak bu etkinlik için en fazla <%= limit %> bilet alabilirsiniz<% if (userTicketCount) { %> (aldığınız: <%= userTicketCount %>)<% } %>.
+                </p>
+              <% } else { %>
+                <div class="alert alert-info small mt-3 mb-0">Bu etkinlik için bilet limitinize (<%= limit %>) ulaştınız. <a href="/biletlerim">Biletlerinizi görün.</a></div>
+              <% } %>
+            <% } else if (block && block.code === 'login') { %>
+              <div class="bh-guest-box mt-3">
+                <p class="small mb-2"><i class="bi bi-eye"></i> Misafir olarak biletleri görüntülüyorsunuz. Satın almak ve kupon kullanmak için giriş yapın.</p>
+                <div class="d-flex gap-2">
+                  <a href="/giris?next=/etkinlik/<%= event.slug %>" class="btn btn-bh flex-fill">Giriş Yap</a>
+                  <a href="/kayit" class="btn btn-bh-outline flex-fill">Üye Ol</a>
+                </div>
+              </div>
+            <% } else if (block) { %>
+              <div class="alert alert-secondary small mt-3 mb-0"><i class="bi bi-info-circle"></i> <%= block.message %></div>
+            <% } %>
+          </form>
+
+          <% if (hasVipTickets && !isVip && phase !== 'past' && (!currentUser || currentUser.role === 'user')) { %>
+            <a href="/vip" class="bh-vip-cta mt-3">
+              <i class="bi bi-gem fs-4"></i>
+              <span><strong>VIP alanda yerinizi ayırtın</strong><br><small>VIP üyeler bu etkinlikte özel biletlere erişebilir.</small></span>
+              <i class="bi bi-chevron-right ms-auto"></i>
+            </a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/lightbox') %>
+<%- include('../partials/foot') %>

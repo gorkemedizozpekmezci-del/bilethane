@@ -1,0 +1,46 @@
+<%- include('partials/head') %>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5"><input class="form-control" name="q" value="<%= q %>" placeholder="Ad veya e-posta ara" aria-label="Ara"></div>
+  <div class="col-md-3">
+    <select class="form-select" name="rol" aria-label="Rol">
+      <option value="">Tüm roller</option>
+      <option value="user" <%= role === 'user' ? 'selected' : '' %>>Üye</option>
+      <option value="vip" <%= role === 'vip' ? 'selected' : '' %>>VIP Üye</option>
+      <option value="admin" <%= role === 'admin' ? 'selected' : '' %>>Yönetici</option>
+    </select>
+  </div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-search"></i> Ara</button></div>
+</form>
+<div class="bh-panel">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Kullanıcı</th><th>Kayıt</th><th>Sipariş</th><th>Harcama</th><th style="width: 260px">Rol</th></tr></thead>
+      <tbody>
+        <% users.forEach(u => { const paid = u.Orders.filter(o => o.status === 'paid'); %>
+          <tr>
+            <td><strong><%= u.name %></strong><div class="small text-secondary"><%= u.email %></div></td>
+            <td class="small"><%= dateShort(u.createdAt) %></td>
+            <td class="small"><%= paid.length %></td>
+            <td class="small"><%= money(paid.reduce((s, o) => s + o.total, 0)) %></td>
+            <td>
+              <% if (u.id === currentUser.id) { %>
+                <span class="badge bh-role-<%= u.role %>"><%= roleLabel(u.role) %></span> <small class="text-secondary">(siz)</small>
+              <% } else { %>
+                <form action="/admin/kullanicilar/<%= u.id %>/rol" method="post" class="d-flex gap-2">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <select name="role" class="form-select form-select-sm" aria-label="Rol">
+                    <option value="user" <%= u.role === 'user' ? 'selected' : '' %>>Üye</option>
+                    <option value="vip" <%= u.role === 'vip' ? 'selected' : '' %>>VIP Üye</option>
+                    <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Yönetici</option>
+                  </select>
+                  <button class="btn btn-sm btn-outline-primary">Kaydet</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partials/foot') %>

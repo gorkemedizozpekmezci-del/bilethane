@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · BiletHane Yönetim</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="bh-admin">
+<%
+  const menuItems = [
+    { key: 'dashboard', href: '/admin', icon: 'speedometer2', label: 'Genel Bakış' },
+    { key: 'checkin', href: '/admin/bilet-kontrol', icon: 'qr-code-scan', label: 'Bilet Kontrolü' },
+    { key: 'events', href: '/admin/etkinlikler', icon: 'calendar-event', label: 'Etkinlikler' },
+    { key: 'categories', href: '/admin/kategoriler', icon: 'tags', label: 'Kategoriler' },
+    { key: 'orders', href: '/admin/siparisler', icon: 'receipt', label: 'Siparişler' },
+    { key: 'coupons', href: '/admin/kuponlar', icon: 'ticket-perforated', label: 'Kuponlar' },
+    { key: 'news', href: '/admin/haberler', icon: 'megaphone', label: 'Duyurular' },
+    { key: 'gallery', href: '/admin/galeri', icon: 'images', label: 'Galeri' },
+    { key: 'questions', href: '/admin/sorular', icon: 'chat-square-text', label: 'Soru-Cevap' },
+    { key: 'users', href: '/admin/kullanicilar', icon: 'people', label: 'Kullanıcılar' },
+  ];
+%>
+<div class="bh-admin-wrap">
+  <aside class="bh-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">
+    <div class="offcanvas-header d-lg-none">
+      <h5 class="offcanvas-title" id="adminSidebarLabel">Menü</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Kapat"></button>
+    </div>
+    <div class="d-flex flex-column h-100 p-3">
+      <a href="/admin" class="bh-admin-brand"><i class="bi bi-ticket-perforated-fill"></i> BiletHane <small>Yönetim</small></a>
+      <nav class="nav flex-column mt-4">
+        <% menuItems.forEach(m => { %>
+          <a class="nav-link <%= locals.menu === m.key ? 'active' : '' %>" href="<%= m.href %>"><i class="bi bi-<%= m.icon %>"></i> <%= m.label %></a>
+        <% }) %>
+      </nav>
+      <div class="mt-auto pt-4">
+        <a class="nav-link" href="/profil"><i class="bi bi-person-circle"></i> Profilim</a>
+        <a class="nav-link" href="/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Siteyi görüntüle</a>
+        <form action="/cikis" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="nav-link btn btn-link text-start w-100"><i class="bi bi-box-arrow-right"></i> Çıkış yap</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="bh-admin-main">
+    <header class="bh-admin-top">
+      <button class="btn btn-sm btn-outline-secondary d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Menüyü aç"><i class="bi bi-list"></i></button>
+      <h1 class="h5 mb-0"><%= title %></h1>
+      <span class="ms-auto small text-secondary"><i class="bi bi-person-badge"></i> <%= currentUser.name %></span>
+    </header>
+    <main class="p-3 p-lg-4">
+      <% if (flash.length) { %>
+        <% flash.forEach(f => { %>
+          <div class="alert alert-<%= f.type %> alert-dismissible fade show" role="alert">
+            <%= f.msg %>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+          </div>
+        <% }) %>
+      <% } %>
+      <% if (locals.errors && errors.length) { %>
+        <div class="alert alert-danger"><ul class="mb-0 ps-3"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+      <% } %>

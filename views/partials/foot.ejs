@@ -1,0 +1,55 @@
+</main>
+<footer class="bh-footer mt-5">
+  <div class="container py-5">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <a class="bh-brand fs-4" href="/"><i class="bi bi-ticket-perforated-fill"></i> Bilet<span>Hane</span></a>
+        <p class="text-secondary small mt-2 mb-0">Konser, maç, talk show, tiyatro ve daha fazlası. Biletini al, gerisini bize bırak.</p>
+        <p class="text-secondary small mt-2"><i class="bi bi-info-circle"></i> Bu site bir ders projesidir; ödemeler simülasyondur.</p>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6 class="text-uppercase small text-secondary">Keşfet</h6>
+        <ul class="list-unstyled small">
+          <li><a href="/etkinlikler">Tüm Etkinlikler</a></li>
+          <% (locals.navCategories || []).slice(0, 4).forEach(c => { %>
+            <li><a href="/kategori/<%= c.slug %>"><%= c.name %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6 class="text-uppercase small text-secondary">BiletHane</h6>
+        <ul class="list-unstyled small">
+          <li><a href="/haberler">Duyurular</a></li>
+          <li><a href="/galeri">Galeri</a></li>
+          <li><a href="/soru-cevap">Soru-Cevap</a></li>
+          <li><a href="/vip">VIP Üyelik</a></li>
+          <li><a href="/site-haritasi">Site Haritası</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4">
+        <div class="bh-stats">
+          <div class="bh-stat">
+            <i class="bi bi-eye"></i>
+            <div><strong><%= num(locals.visitorCount) %></strong><span>Toplam ziyaretçi</span></div>
+          </div>
+          <div class="bh-stat">
+            <span class="bh-pulse"></span>
+            <div>
+              <strong><%= num(locals.online ? online.total : 0) %></strong>
+              <span>Şu an çevrimiçi<% if (locals.online) { %> (<%= online.members %> üye, <%= online.guests %> misafir)<% } %></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <hr class="border-secondary-subtle">
+    <div class="d-flex flex-wrap justify-content-between small text-secondary">
+      <span>© <%= new Date().getFullYear() %> BiletHane</span>
+      <span>Express · EJS · Sequelize · Bootstrap</span>
+    </div>
+  </div>
+</footer>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

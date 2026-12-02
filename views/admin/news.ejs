@@ -1,0 +1,32 @@
+<%- include('partials/head') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-secondary mb-0"><%= news.length %> kayıt</p>
+  <a href="/admin/haberler/yeni" class="btn btn-bh"><i class="bi bi-plus-lg"></i> Yeni Duyuru / Haber</a>
+</div>
+<div class="bh-panel">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th></th><th>Başlık</th><th>Tür</th><th>İlgili etkinlik</th><th>Yayın tarihi</th><th class="text-end">İşlemler</th></tr></thead>
+      <tbody>
+        <% news.forEach(n => { %>
+          <tr>
+            <td><% if (n.image) { %><img class="bh-thumb" src="<%= n.image %>" alt=""><% } %></td>
+            <td><a href="/admin/haberler/<%= n.id %>/duzenle" class="fw-semibold"><%= n.title %></a><div class="small text-secondary"><code>/haber/<%= n.slug %></code></div></td>
+            <td><% if (n.isAnnouncement) { %><span class="badge text-bg-warning">Duyuru</span><% } else { %><span class="badge text-bg-info">Haber</span><% } %></td>
+            <td class="small"><%= n.Event ? n.Event.title : '—' %></td>
+            <td class="small"><%= dateTime(n.publishedAt) %></td>
+            <td class="text-end text-nowrap">
+              <a href="/haber/<%= n.slug %>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" title="Sitede gör" aria-label="Sitede gör"><i class="bi bi-eye"></i></a>
+              <a href="/admin/haberler/<%= n.id %>/duzenle" class="btn btn-sm btn-outline-primary" title="Düzenle" aria-label="Düzenle"><i class="bi bi-pencil"></i></a>
+              <form action="/admin/haberler/<%= n.id %>/sil" method="post" class="d-inline" data-confirm="Duyuru silinsin mi?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partials/foot') %>
