@@ -3,13 +3,13 @@
 MYAZ470 İnternet ve Web Programlama dersi final projesi.
 Konser, maç, talk show, stand-up, tiyatro ve festival biletlerinin satıldığı; **misafir, üye ve VIP üye** olmak üzere üç kullanıcı tipinin farklı yetkilerle kullandığı bir web sitesi.
 
-**Teknolojiler:** Node.js · Express 5 · EJS · Sequelize + MySQL · Bootstrap 5 · express-session · bcrypt · multer · Chart.js
+**Teknolojiler:** Node.js · Express 5 · EJS · Sequelize + MySQL · JSON API (fetch + async/await) · Bootstrap 5 · express-session · bcrypt · multer · Chart.js · PDFKit · node:test
 
 ---
 
 ## Kurulum ve çalıştırma
 
-**Gereksinimler:** Node.js 18+ ve MySQL. En kolay yol [XAMPP](https://www.apachefriends.org/): kurduktan sonra **XAMPP Control Panel**'den **MySQL**'in yanındaki **Start** butonuna basın. Proje XAMPP'ın varsayılan ayarlarıyla (kullanıcı `root`, şifre boş, port `3306`) çalışır; `bilethane` veritabanı ilk çalıştırmada otomatik oluşturulur.
+**Gereksinimler:** Node.js 22+ ve MySQL. En kolay yol [XAMPP](https://www.apachefriends.org/): kurduktan sonra **XAMPP Control Panel**'den **MySQL**'in yanındaki **Start** butonuna basın. Veritabanı bilgileri `.env` dosyasından okunur (`.env.example` dosyasını `.env` adıyla kopyalayıp düzenleyin); `.env` yoksa XAMPP'ın varsayılan ayarları (kullanıcı `root`, şifre boş) kullanılır. `bilethane` veritabanı ilk çalıştırmada otomatik oluşturulur.
 
 ```bash
 npm install        # paketleri kur
@@ -17,6 +17,9 @@ npm run seed       # veritabanını oluştur ve örnek verileri yükle
 npm run dev        # geliştirme sunucusu (nodemon)  -> http://localhost:3000
 # veya
 npm start
+
+npm test           # tüm testler (ayrı SQLite test veritabanıyla; MySQL gerekmez)
+npm run test:mysql # tüm testler MySQL üzerinde (bilethane_test veritabanı)
 ```
 
 > Windows PowerShell "running scripts is disabled" hatası verirse komutları `npm.cmd run seed`, `npm.cmd run dev` şeklinde yazın.
@@ -102,6 +105,60 @@ Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 
 ---
 
+## JSON API
+
+Sitenin verileri `/api` altında JSON olarak da sunulur ([routes/api.js](routes/api.js), [controller/api.js](controller/api.js)). Sayfalar bu adresleri tarayıcıda **fetch + async/await** ile kullanır ([public/js/app.js](public/js/app.js)).
+
+| Yöntem | Adres | Açıklama | Sitede nerede kullanılıyor |
+|---|---|---|---|
+| GET | `/api` | Uç noktaların listesi | — |
+| GET | `/api/kategoriler` | Kategoriler ve etkinlik sayıları | — |
+| GET | `/api/etkinlikler?q=&kategori=&sehir=&limit=` | Yaklaşan etkinlikler | Menüdeki arama kutusunda **yazarken anlık sonuçlar** |
+| GET | `/api/etkinlikler/:slug` | Etkinlik detayı, bilet türleri, kalan yerler | — |
+| GET | `/api/etkinlikler/:slug/koltuklar/:id` | Dolu koltuklar | Koltuk planı **15 saniyede bir canlı güncellenir** |
+| GET | `/api/bildirimler` | Okunmamış bildirim sayısı (giriş gerekir) | Menüdeki **zil sayısı kendiliğinden yenilenir** |
+| POST | `/api/favoriler/:id` | Favoriye ekle/çıkar (giriş + `X-CSRF-Token` başlığı) | Kalp ikonu **sayfa yenilenmeden** çalışır |
+
+Hatalar `{ "error": "..." }` biçiminde ve uygun HTTP koduyla (401, 403, 404) döner. JavaScript kapalıysa sayfalar normal form gönderimiyle çalışmaya devam eder.
+
+## Güvenlik
+
+| Tehdit | Önlem | Kod |
+|---|---|---|
+| Yetkisiz erişim | Rol kontrolü (misafir / üye / VIP / yönetici); başkasının sipariş, bilet, PDF ve bildirimine erişim engelli | `middleware/auth.js`, controller'lar |
+| CSRF | Tüm POST isteklerinde oturuma özel token (formda gizli alan, API'de `X-CSRF-Token` başlığı) | `middleware/csrf.js` |
+| SQL enjeksiyonu | Sorgular Sequelize ile parametreli; ham SQL'e kullanıcı girdisi eklenmez | `model/`, controller'lar |
+| XSS | EJS çıktıları kaçışlı (`<%= %>`); istemci kodunda `innerHTML` yerine `textContent` | `views/`, `public/js/app.js` |
+| Kaba kuvvet | Aynı IP + hesap için 15 dakikada 5 hatalı girişten sonra geçici engel; kayıt için IP sınırı | `middleware/security.js` |
+| Oturum | Şifreler bcrypt ile; girişte oturum kimliği yenilenir; çerez HttpOnly + SameSite | `controller/auth.js`, `middleware/session.js` |
+| Tarayıcı saldırıları | Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy | `middleware/security.js` |
+| Açık yönlendirme | Giriş sonrası yalnızca site içi adreslere dönülür | `controller/auth.js` |
+| Dosya yükleme | Yalnızca JPG/PNG/WEBP/GIF, en fazla 5 MB, rastgele dosya adı | `middleware/upload.js` |
+| Fiyat manipülasyonu | Tutar, indirim ve kontenjan her zaman sunucuda, transaction içinde hesaplanır | `controller/order.js` |
+| Veritabanı | Uygulama yalnızca kendi veritabanlarına yetkili ayrı kullanıcıyla bağlanır; şifreler `.env`'de | `config/db.js` |
+
+**XAMPP için önerilen ayarlar:** MySQL `root` kullanıcısına şifre verin, phpMyAdmin'i şifreli girişe (`auth_type = 'cookie'`) çevirin ve `my.ini` dosyasında `bind-address=127.0.0.1` ile MySQL'i yalnızca kendi bilgisayarınıza açın.
+
+## Testler
+
+```bash
+npm test            # SQLite test veritabanıyla (MySQL gerekmez)
+npm run test:mysql  # MySQL test veritabanıyla (bilethane_test)
+```
+
+Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekmez. Her test dosyası kendi sunucusunu **ayrı bir test veritabanıyla** (port 3100) başlatır; geliştirme veritabanınıza dokunulmaz.
+
+| Dosya | Kapsam |
+|---|---|
+| `01-sayfalar-ve-kriterler` | Hocanın 10 kriterinin her biri, tüm sayfalar, admin sayfalarının rol matrisi |
+| `02-satin-alma` | Rol kuralları, bilet limiti, ön satış, kuponlar, ödeme, QR, iptal, VIP, yönetici işlemleri |
+| `03-filtre-profil-kapi` | Tarih filtreleri, profil/şifre değiştirme, kapıda bilet kontrolü |
+| `04-ek-ozellikler` | Öneriler, favoriler, değerlendirme, bildirimler, zamanlanmış işler, puan, grup indirimi, otomatik VIP, hediye, PDF, koltuk, bekleme listesi, takvim, bülten, CSV |
+| `05-guvenlik` | CSRF, yetki yükseltme, IDOR, XSS, SQL enjeksiyonu, kaba kuvvet, oturum sabitleme, şifre saklama, güvenlik başlıkları, açık yönlendirme, dosya yükleme, fiyat/adet manipülasyonu |
+| `06-json-api` | API yanıt biçimi, filtreler, hata kodları, giriş ve CSRF gereksinimleri |
+
+---
+
 ## Değerlendirme kriterleri ve projedeki karşılıkları
 
 | Kriter | Nerede? |
@@ -125,19 +182,21 @@ Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 bilethane/
 ├── index.js              # Uygulama girişi, middleware sırası
 ├── seed.js               # Örnek veri yükleyici
-├── config/db.js          # Veritabanı bağlantısı (SQLite / MySQL)
+├── .env.example          # Veritabanı bağlantı ayarları şablonu (.env git'e yüklenmez)
+├── config/db.js          # Veritabanı bağlantısı (MySQL / SQLite)
 ├── model/index.js        # Sequelize modelleri ve ilişkiler
-├── controller/           # auth, site, order (sepet/ödeme/biletler), admin
-├── routes/               # auth.js, site.js, admin.js
-├── middleware/           # session, csrf, auth, counters, flash, upload, locals
-├── helpers/              # slug, format, sale (satış kuralları), poster
+├── controller/           # auth, site, order (sepet/ödeme/biletler), member (favori, yorum, bildirim), profile, admin, api (JSON)
+├── routes/               # auth.js, site.js, admin.js, api.js
+├── middleware/           # session, csrf, security (başlıklar, giriş sınırı), auth, counters, flash, upload, locals
+├── helpers/              # slug, format, sale, recommend, waitlist, seats, jobs, notify, pdf, poster
 ├── views/                # EJS şablonları (site/, auth/, admin/, partials/)
-└── public/               # css, js, img, uploads (yüklenen resimler)
+├── public/               # css, js (fetch + async/await kodları: public/js/app.js), img, uploads
+└── test/                 # node:test ile otomatik testler (npm test)
 ```
 
 ## Veritabanı ayarları
 
-Bağlantı ayarları [config/db.js](config/db.js) dosyasındadır (varsayılan: MySQL, `root`, şifresiz, `localhost:3306`, veritabanı `bilethane`). Farklı bir kullanıcı/şifre için dosyadaki `MYSQL` bloğunu düzenleyin veya `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` ortam değişkenlerini verin.
+Bağlantı bilgileri `.env` dosyasından okunur ([.env.example](.env.example)): `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`. Şifreler kodda tutulmaz ve `.env` git'e yüklenmez. Önerilen kurulum: uygulama `root` yerine yalnızca `bilethane` ve `bilethane_test` veritabanlarına yetkili ayrı bir MySQL kullanıcısıyla (`bilethane_app`) bağlanır.
 
 MySQL kurulu olmayan bir bilgisayarda hızlıca denemek için SQLite da desteklenir (veri `data/bilethane.sqlite` dosyasında tutulur):
 

@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "test": "node test/run.js",
+    "test:mysql": "node test/run.js mysql"
   },
   "keywords": [],
   "author": "",

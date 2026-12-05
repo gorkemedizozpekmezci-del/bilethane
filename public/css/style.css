@@ -447,3 +447,11 @@ a:hover { color: var(--bh-accent-hover); }
 .bh-newsletter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 2rem; padding: 1.25rem 1.5rem; border-radius: var(--bh-radius); background: var(--bh-navy); border: 1px solid var(--bh-navy-line); }
 .bh-newsletter form { flex: 1 1 340px; max-width: 460px; }
 .bh-newsletter .form-control { background: var(--bh-surface); color: var(--bh-text); border-color: transparent; }
+
+/* ---------- Anlık arama sonuçları ---------- */
+.bh-live-results { position: absolute; top: calc(100% + 6px); left: 0; width: min(380px, 90vw); z-index: 1050; background: var(--bh-surface); border-radius: var(--bh-radius-sm); box-shadow: var(--bh-shadow-hover); overflow: hidden; }
+.bh-live-item { display: block; padding: .6rem .8rem; color: var(--bh-text) !important; border-bottom: 1px solid var(--bh-border); }
+.bh-live-item small { display: block; color: var(--bh-text-muted); }
+.bh-live-item:hover, .bh-live-item:focus { background: var(--bh-accent-soft); }
+.bh-live-empty { padding: .7rem .8rem; color: var(--bh-text-muted); font-size: .9rem; }
+.bh-live-all { display: block; padding: .55rem .8rem; font-weight: 700; font-size: .85rem; color: var(--bh-accent) !important; }

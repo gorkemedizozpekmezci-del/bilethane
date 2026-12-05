@@ -43,12 +43,13 @@
         <li class="nav-item"><a class="nav-link <%= currentPath === '/soru-cevap' ? 'active' : '' %>" href="/soru-cevap">Soru-Cevap</a></li>
         <li class="nav-item"><a class="nav-link bh-vip-link <%= currentPath === '/vip' ? 'active' : '' %>" href="/vip"><i class="bi bi-gem"></i> VIP</a></li>
       </ul>
-      <form class="d-flex me-lg-3 mb-2 mb-lg-0" role="search" action="/etkinlikler" method="get">
-        <input class="form-control form-control-sm bh-search" type="search" name="q" placeholder="Etkinlik ara..." aria-label="Etkinlik ara">
+      <form class="d-flex me-lg-3 mb-2 mb-lg-0 position-relative" role="search" action="/etkinlikler" method="get">
+        <input class="form-control form-control-sm bh-search" type="search" name="q" placeholder="Etkinlik ara..." aria-label="Etkinlik ara" autocomplete="off" data-live-search aria-controls="liveSearchResults" aria-expanded="false">
+        <div class="bh-live-results" id="liveSearchResults" role="listbox" hidden></div>
       </form>
       <button type="button" class="btn btn-sm bh-icon-btn me-2" data-theme-toggle title="Koyu / açık tema" aria-label="Koyu veya açık temaya geç"><i class="bi bi-moon-stars"></i></button>
       <% if (currentUser) { %>
-        <a href="/bildirimler" class="btn btn-sm bh-icon-btn me-2 position-relative" title="Bildirimler" aria-label="Bildirimler<%= unreadCount ? ' (' + unreadCount + ' okunmamış)' : '' %>">
+        <a href="/bildirimler" class="btn btn-sm bh-icon-btn me-2 position-relative" data-bell title="Bildirimler" aria-label="Bildirimler<%= unreadCount ? ' (' + unreadCount + ' okunmamış)' : '' %>">
           <i class="bi bi-bell"></i>
           <% if (unreadCount) { %><span class="bh-bell-count"><%= unreadCount > 9 ? '9+' : unreadCount %></span><% } %>
         </a>

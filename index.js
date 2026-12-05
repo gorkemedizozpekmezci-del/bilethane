@@ -17,6 +17,7 @@ const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.disable("x-powered-by");
+app.use(require("./middleware/security").securityHeaders); // güvenlik başlıkları
 
 // Statik dosyalar (CSS, JS, resimler ve node_modules içindeki Bootstrap vb.)
 app.use("/static", express.static(path.join(__dirname, "public")));
@@ -39,6 +40,7 @@ app.use(counters); // ziyaretçi sayacı ve online kullanıcılar
 app.use(navLocals); // menüdeki kategoriler
 
 // Yönlendiriciler (routes)
+app.use("/api", require("./routes/api")); // JSON API
 app.use("/", require("./routes/auth"));
 app.use("/admin", require("./routes/admin"));
 app.use("/", require("./routes/site"));
@@ -56,6 +58,10 @@ app.use((req, res) => {
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err); // yanıt zaten gönderildiyse Express'in varsayılan işleyicisine bırak
+  if (req.originalUrl.startsWith("/api")) {
+    console.error(err);
+    return res.status(500).json({ error: "Sunucu hatası." });
+  }
   const isUpload = err.code === "LIMIT_FILE_SIZE" || err.userMessage;
   if (isUpload) {
     req.flash("danger", err.code === "LIMIT_FILE_SIZE" ? "Resim en fazla 5 MB olabilir." : err.userMessage);

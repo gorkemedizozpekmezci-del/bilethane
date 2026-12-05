@@ -17,7 +17,7 @@
     <div class="alert alert-info">Bu bilet türünde seçebileceğiniz koltuk kalmadı<% if (already >= limit) { %> (bu etkinlik için bilet limitinize ulaştınız)<% } %>.</div>
     <a href="/etkinlik/<%= event.slug %>" class="btn btn-bh-outline"><i class="bi bi-arrow-left"></i> Etkinliğe dön</a>
   <% } else { %>
-  <form action="/sepet" method="post" data-seat-form data-max="<%= max %>" data-price="<%= tt.price %>">
+  <form action="/sepet" method="post" data-seat-form data-max="<%= max %>" data-price="<%= tt.price %>" data-api="/api/etkinlikler/<%= event.slug %>/koltuklar/<%= tt.id %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <input type="hidden" name="eventId" value="<%= event.id %>">
     <div class="row g-4">
@@ -49,6 +49,8 @@
           <div class="card-body">
             <p class="small mb-2" data-seat-summary aria-live="polite">Henüz koltuk seçmediniz.</p>
             <p class="small text-secondary">En fazla <strong><%= max %></strong> koltuk seçebilirsiniz.</p>
+            <p class="small text-secondary"><i class="bi bi-arrow-repeat"></i> Koltuk durumu canlı güncellenir.</p>
+            <div class="alert alert-warning small py-2" data-seat-alert hidden></div>
             <button type="submit" class="btn btn-bh w-100" disabled><i class="bi bi-cart-check"></i> Devam Et</button>
             <a href="/etkinlik/<%= event.slug %>" class="btn btn-link btn-sm w-100 mt-1">Vazgeç</a>
           </div>

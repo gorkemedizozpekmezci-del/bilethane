@@ -23,6 +23,7 @@ function verifyCsrf(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
   const sent = (req.body && req.body._csrf) || req.query._csrf || req.get("x-csrf-token");
   if (sent && req.session.csrfToken && safeEqual(sent, req.session.csrfToken)) return next();
+  if (req.originalUrl.startsWith("/api")) return res.status(403).json({ error: "CSRF doğrulaması başarısız. X-CSRF-Token başlığını gönderin." });
   res.status(403).render("error", {
     title: "Güvenlik doğrulaması başarısız",
     code: 403,

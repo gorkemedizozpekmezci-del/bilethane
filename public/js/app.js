@@ -90,3 +90,154 @@
     update();
   }
 })();
+
+// =====================================================================
+// JSON API kullanan özellikler (fetch + async/await)
+// =====================================================================
+(function () {
+  const csrfToken = () => {
+    const el = document.querySelector('input[name="_csrf"]');
+    return el ? el.value : "";
+  };
+
+  // JSON isteği yardımcı fonksiyonu
+  async function getJson(url) {
+    const res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ---- 1) Yazarken anlık etkinlik araması: GET /api/etkinlikler?q= ----
+  const input = document.querySelector("[data-live-search]");
+  const box = document.getElementById("liveSearchResults");
+  if (input && box) {
+    let timer = null;
+    let lastQuery = "";
+    const close = () => { box.hidden = true; input.setAttribute("aria-expanded", "false"); };
+    const fmtDate = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+    const render = (data, q) => {
+      box.replaceChildren(); // güvenli: innerHTML kullanılmıyor (XSS'e karşı textContent)
+      if (!data.events.length) {
+        const empty = document.createElement("div");
+        empty.className = "bh-live-empty";
+        empty.textContent = `"${q}" için sonuç bulunamadı`;
+        box.append(empty);
+      }
+      for (const e of data.events) {
+        const a = document.createElement("a");
+        a.href = e.url;
+        a.className = "bh-live-item";
+        a.setAttribute("role", "option");
+        const title = document.createElement("strong");
+        title.textContent = e.title;
+        const meta = document.createElement("small");
+        meta.textContent = `${e.category ? e.category.name + " · " : ""}${e.city} · ${fmtDate.format(new Date(e.startsAt))}${e.minPrice !== null ? " · " + e.minPrice.toLocaleString("tr-TR") + " ₺'den" : ""}`;
+        a.append(title, meta);
+        box.append(a);
+      }
+      const all = document.createElement("a");
+      all.href = `/etkinlikler?q=${encodeURIComponent(q)}`;
+      all.className = "bh-live-all";
+      all.textContent = "Tüm sonuçları göster →";
+      box.append(all);
+      box.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    };
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) return close();
+      timer = setTimeout(async () => {
+        lastQuery = q;
+        try {
+          const data = await getJson(`/api/etkinlikler?q=${encodeURIComponent(q)}&limit=6`);
+          if (q === lastQuery) render(data, q); // eski yanıtlar yenisinin üstüne yazmasın
+        } catch {
+          close();
+        }
+      }, 250);
+    });
+    input.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    document.addEventListener("click", (e) => { if (!box.contains(e.target) && e.target !== input) close(); });
+  }
+
+  // ---- 2) Sayfa yenilenmeden favori: POST /api/favoriler/:id (X-CSRF-Token başlığıyla) ----
+  document.querySelectorAll('form[action^="/favori/"]').forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = form.getAttribute("action").split("/").pop();
+      const btn = form.querySelector("button");
+      try {
+        const res = await fetch(`/api/favoriler/${id}`, {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken(), Accept: "application/json" },
+          credentials: "same-origin",
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        // Aynı etkinliğe ait tüm kalp butonlarını güncelle
+        document.querySelectorAll(`form[action="/favori/${id}"] button`).forEach((b) => {
+          b.classList.toggle("is-fav", data.favorite);
+          b.classList.toggle("is-on", data.favorite);
+          b.setAttribute("aria-pressed", String(data.favorite));
+          const icon = b.querySelector("i");
+          if (icon) icon.className = data.favorite ? "bi bi-heart-fill" : "bi bi-heart";
+          const label = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+          if (label) label.textContent = data.favorite ? " Favorilerde" : " Favorilere ekle";
+          b.title = data.favorite ? "Favorilerden çıkar" : "Favorilere ekle";
+        });
+        btn.blur();
+      } catch {
+        form.submit(); // API çalışmazsa normal form gönderimi
+      }
+    });
+  });
+
+  // ---- 3) Koltuk planının canlı güncellenmesi: GET /api/etkinlikler/:slug/koltuklar/:id ----
+  const seatForm = document.querySelector("[data-seat-form][data-api]");
+  if (seatForm) {
+    const alertBox = seatForm.querySelector("[data-seat-alert]");
+    const refresh = async () => {
+      try {
+        const data = await getJson(seatForm.dataset.api);
+        const lost = [];
+        for (const label of data.taken) {
+          const inp = document.getElementById(`s-${label}`);
+          if (!inp || inp.dataset.taken) continue;
+          if (inp.checked) lost.push(label);
+          inp.checked = false;
+          inp.disabled = true;
+          inp.dataset.taken = "1";
+          const lab = seatForm.querySelector(`label[for="s-${label}"]`);
+          if (lab) lab.classList.add("is-taken");
+        }
+        if (lost.length && alertBox) {
+          alertBox.textContent = `${lost.join(", ")} numaralı koltuk az önce başka biri tarafından alındı, seçiminizden çıkarıldı.`;
+          alertBox.hidden = false;
+        }
+        seatForm.dispatchEvent(new Event("change"));
+      } catch { /* bağlantı sorunu: bir sonraki denemede tekrar */ }
+    };
+    setInterval(refresh, 15000);
+  }
+
+  // ---- 4) Bildirim sayısını kendiliğinden yenile: GET /api/bildirimler ----
+  const bell = document.querySelector("[data-bell]");
+  if (bell) {
+    setInterval(async () => {
+      try {
+        const data = await getJson("/api/bildirimler");
+        let badge = bell.querySelector(".bh-bell-count");
+        if (data.unread && !badge) {
+          badge = document.createElement("span");
+          badge.className = "bh-bell-count";
+          bell.append(badge);
+        }
+        if (badge) {
+          if (data.unread) badge.textContent = data.unread > 9 ? "9+" : String(data.unread);
+          else badge.remove();
+        }
+      } catch { /* yok say */ }
+    }, 60000);
+  }
+})();
