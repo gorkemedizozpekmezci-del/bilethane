@@ -10,9 +10,22 @@ const path = require("path");
 const bcrypt = require("bcryptjs");
 const {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question, Counter,
+  Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry,
 } = require("./model");
 const { poster } = require("./helpers/poster");
-const { makeCode, PER_EVENT_LIMIT } = require("./helpers/sale");
+const { makeCode, PER_EVENT_LIMIT, GROUP_MIN, GROUP_RATE, POINT_EVERY_TL } = require("./helpers/sale");
+const seatHelper = require("./helpers/seats");
+
+// Mekan koordinatları (harita için, yaklaşık) ve numaralı koltuklu salonlar (sıra x koltuk)
+const COORDS = {
+  konser: [41.0745, 28.7656], derbi: [41.0394, 29.0069], talk: [40.9906, 29.027], standup: [39.9113, 32.8085],
+  hamlet: [38.4237, 27.1428], festival: [40.1067, 29.1253], basket: [39.942, 32.834], akustik: [38.4291, 27.143],
+  soylesi: [39.8687, 32.7494], yazsonu: [36.8841, 30.7056],
+};
+const SEATING = {
+  talk: { "Normal": [10, 12], "Ön Sıra + Meet & Greet": [2, 10] },
+  hamlet: { "Parter": [20, 20], "Balkon": [10, 20] },
+};
 
 const SEED_DIR = path.join(__dirname, "public", "uploads", "seed");
 const now = new Date();
@@ -123,7 +136,7 @@ async function main() {
         { name: "Normal", description: "Salon oturma düzeni", price: 400, capacity: 120 },
         { name: "Ön Sıra + Meet & Greet", description: "İlk iki sıra ve program sonrası tanışma", price: 1500, capacity: 20, vipOnly: true },
       ],
-      fill: { "Normal": 112, "Ön Sıra + Meet & Greet": 17 },
+      fill: { "Normal": 112, "Ön Sıra + Meet & Greet": 20 },
     },
     {
       key: "standup", cat: "Stand-up", title: "Kahkaha Maratonu: 4 Komedyen Tek Gece",
@@ -207,10 +220,13 @@ async function main() {
       title: e.title, categoryId: cat.id, summary: e.summary, description: e.description,
       venue: e.venue, city: e.city, startsAt: e.startsAt, presaleStartsAt: e.presaleStartsAt || null,
       saleStartsAt: e.saleStartsAt, image, featured: !!e.featured, published: true,
+      latitude: COORDS[e.key][0], longitude: COORDS[e.key][1],
     });
     ev.types = [];
     for (let i = 0; i < e.types.length; i++) {
-      ev.types.push(await TicketType.create({ ...e.types[i], vipOnly: !!e.types[i].vipOnly, sortOrder: i, eventId: ev.id }));
+      const layout = (SEATING[e.key] || {})[e.types[i].name];
+      const extra = layout ? { seatRows: layout[0], seatCols: layout[1], capacity: layout[0] * layout[1] } : {};
+      ev.types.push(await TicketType.create({ ...e.types[i], ...extra, vipOnly: !!e.types[i].vipOnly, sortOrder: i, eventId: ev.id }));
     }
     ev.fill = e.fill;
     events[e.key] = ev;
@@ -229,6 +245,15 @@ async function main() {
 
   // ---------------- Siparişler ----------------
   const ticketsOf = {}; // userId-eventId -> adet
+  const seatPools = {}; // ticketTypeId -> karışık boş koltuk listesi
+  const takeSeat = (tt) => {
+    if (!seatPools[tt.id]) {
+      const all = seatHelper.layout(tt).flatMap((r) => r.seats);
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      seatPools[tt.id] = all;
+    }
+    return seatPools[tt.id].pop();
+  };
   async function createOrder(user, ev, items, createdAt, coupon = null) {
     const key = `${user.id}-${ev.id}`;
     const count = items.reduce((s, i) => s + i.qty, 0);
@@ -236,19 +261,28 @@ async function main() {
     for (const i of items) if (i.tt.sold + i.qty > i.tt.capacity) return null;
 
     const subtotal = items.reduce((s, i) => s + i.tt.price * i.qty, 0);
+    const groupDiscount = count >= GROUP_MIN ? Math.round((subtotal * GROUP_RATE) / 100) : 0;
+    const afterGroup = subtotal - groupDiscount;
     let discount = 0;
-    if (coupon) discount = coupon.discountType === "percent" ? Math.round((subtotal * coupon.value) / 100) : Math.min(coupon.value, subtotal);
+    if (coupon) discount = coupon.discountType === "percent" ? Math.round((afterGroup * coupon.value) / 100) : Math.min(coupon.value, afterGroup);
+    const total = afterGroup - discount;
+    const pointsEarned = Math.floor(total / POINT_EVERY_TL);
     const order = await Order.create({
-      code: makeCode(8, "BH-"), userId: user.id, eventId: ev.id, subtotal, discount, total: subtotal - discount,
+      code: makeCode(8, "BH-"), userId: user.id, eventId: ev.id, subtotal, groupDiscount, discount, total, pointsEarned,
       couponId: coupon ? coupon.id : null, couponCode: coupon ? coupon.code : null, status: "paid",
     });
     const rows = [];
     for (const i of items) {
-      for (let n = 0; n < i.qty; n++) rows.push({ code: makeCode(12), orderId: order.id, ticketTypeId: i.tt.id, price: i.tt.price });
+      const seated = seatHelper.isSeated(i.tt);
+      for (let n = 0; n < i.qty; n++) {
+        rows.push({ code: makeCode(12), orderId: order.id, ticketTypeId: i.tt.id, price: i.tt.price, seatLabel: seated ? takeSeat(i.tt) : null });
+      }
       i.tt.sold += i.qty;
       await i.tt.save();
     }
     await Ticket.bulkCreate(rows);
+    user.points += pointsEarned;
+    await user.save();
     if (coupon) {
       coupon.usedCount += 1;
       await coupon.save();
@@ -318,6 +352,74 @@ async function main() {
     await Ticket.update({ status: "cancelled" }, { where: { orderId: cancelled.id } });
     events.standup.types[0].sold -= 2;
     await events.standup.types[0].save();
+    demoUser.points = Math.max(0, demoUser.points - cancelled.pointsEarned);
+    await demoUser.save();
+  }
+
+  // ---------------- Hediye bilet ----------------
+  // Bir üye, basketbol finali için aldığı biletlerden birini demo üyeye hediye etmiş olsun
+  const giver = fakeUsers.find((u) => u.role === "user" && u.id !== demoUser.id);
+  const giftOrder = await createOrder(giver, events.basket, [{ tt: events.basket.types[1], qty: 2 }], hoursAgo(50));
+  let giftTicket = null;
+  if (giftOrder) {
+    giftTicket = await Ticket.findOne({ where: { orderId: giftOrder.id }, order: [["id", "DESC"]] });
+    await giftTicket.update({ holderId: demoUser.id, giftedAt: hoursAgo(20) });
+  }
+
+  // ---------------- Bekleme listesi ----------------
+  // Tükenen "Ön Sıra + Meet & Greet" için sırada bekleyen iki VIP üye (demo VIP hesabı da katılabilir)
+  const frontRow = events.talk.types[1];
+  if (frontRow.sold >= frontRow.capacity) {
+    for (const u of vips.slice(0, 2)) await WaitlistEntry.create({ userId: u.id, ticketTypeId: frontRow.id });
+  }
+
+  // ---------------- Favoriler ve satış alarmı ----------------
+  const favs = [
+    [demoUser, ["konser", "akustik", "festival"]],
+    [demoVip, ["talk", "soylesi", "akustik"]],
+  ];
+  for (const [u, keys] of favs) for (const k of keys) await Favorite.create({ userId: u.id, eventId: events[k].id });
+  for (const u of fakeUsers) {
+    const k = pick(Object.keys(events));
+    await Favorite.findOrCreate({ where: { userId: u.id, eventId: events[k].id } });
+  }
+  await SaleAlert.create({ userId: demoUser.id, eventId: events.akustik.id });
+
+  // ---------------- Değerlendirmeler (geçmiş etkinlik) ----------------
+  const reviewTexts = [
+    [5, "Ses sistemi kusursuzdu, gün batımında sahne inanılmazdı!"],
+    [5, "Organizasyon çok düzenliydi, girişte hiç sıra beklemedik."],
+    [4, "Harika bir geceydi, sadece büfeler biraz kalabalıktı."],
+    [5, "Hayatımın en güzel konserlerinden biri. Seneye yine geliriz."],
+    [4, "Atmosfer çok iyiydi. Otopark konusunda biraz zorlandık."],
+    [3, "Konser güzeldi ama başlangıç 40 dakika gecikti."],
+    [5, ""],
+    [4, "Deniz kenarında konser fikri çok güzel, ışık şovu muhteşemdi."],
+    [5, "Final şarkısında herkes birlikte söyledi, tüylerim diken diken oldu."],
+    [4, ""],
+  ];
+  const pastOrders = await Order.findAll({ where: { eventId: events.yazsonu.id, status: "paid" }, attributes: ["userId"] });
+  const reviewers = [...new Set(pastOrders.map((o) => o.userId))].slice(0, reviewTexts.length);
+  for (let i = 0; i < reviewers.length; i++) {
+    const r = await Review.create({ userId: reviewers[i], eventId: events.yazsonu.id, rating: reviewTexts[i][0], comment: reviewTexts[i][1] });
+    await sequelize.query("UPDATE Reviews SET createdAt = ? WHERE id = ?", { replacements: [new Date(events.yazsonu.startsAt.getTime() + between(1, 6) * 86400000), r.id] });
+  }
+
+  // ---------------- Bildirimler ----------------
+  const derbiOrder = await Order.findOne({ where: { userId: demoUser.id, eventId: events.derbi.id } });
+  const notes = [
+    [demoUser.id, { type: "info", title: "BiletHane'ye hoş geldiniz!", body: "Etkinlikleri favorilere ekleyin, satış alarmı kurun ve her alışverişte puan kazanın.", link: "/etkinlikler", readAt: hoursAgo(200) }],
+    [demoUser.id, { type: "order", title: "Siparişiniz onaylandı: Derbi Gecesi", body: `2 bilet · ${derbiOrder ? derbiOrder.pointsEarned : 0} puan kazandınız`, link: derbiOrder ? `/biletlerim/${derbiOrder.code}` : "/biletlerim", readAt: hoursAgo(29) }],
+    [demoVip.id, { type: "sale", title: "Satış başladı: Yıldızlar Altında Büyük Konser", body: "VIP ön satış başladı; genel satıştan önce biletinizi alabilirsiniz.", link: `/etkinlik/${events.konser.slug}` }],
+  ];
+  if (giftTicket) {
+    notes.push([demoUser.id, { type: "gift", title: `${giver.name} size bilet hediye etti!`, body: `${events.basket.title} · ${events.basket.types[1].name}`, link: `/bilet/${giftTicket.code}` }]);
+  }
+  for (const [userId, n] of notes) await Notification.create({ userId, ...n });
+
+  // ---------------- Bülten aboneleri ----------------
+  for (const e of ["abone1@ornek.test", "abone2@ornek.test", "konsersever@ornek.test", "macbileti@ornek.test", "uye@bilethane.test"]) {
+    await Subscriber.create({ email: e });
   }
 
   // ---------------- Duyurular ----------------

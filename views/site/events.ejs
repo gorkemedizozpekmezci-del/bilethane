@@ -20,7 +20,13 @@
 </section>
 
 <section class="container mt-4">
+  <ul class="nav nav-pills bh-mode-tabs mb-3">
+    <li class="nav-item"><a class="nav-link <%= !past ? 'active' : '' %>" href="/etkinlikler"><i class="bi bi-calendar-event"></i> Yaklaşan</a></li>
+    <li class="nav-item"><a class="nav-link <%= past ? 'active' : '' %>" href="/etkinlikler?gecmis=1"><i class="bi bi-clock-history"></i> Geçmiş ve değerlendirmeler</a></li>
+    <li class="nav-item"><a class="nav-link" href="/takvim"><i class="bi bi-calendar3"></i> Takvim</a></li>
+  </ul>
   <form class="row g-2 align-items-end bh-filter" method="get" action="/etkinlikler">
+    <% if (past) { %><input type="hidden" name="gecmis" value="1"><% } %>
     <div class="col-md-4">
       <label class="form-label small text-secondary" for="q">Ara</label>
       <input id="q" class="form-control" type="search" name="q" value="<%= q %>" placeholder="Etkinlik adı">
@@ -46,6 +52,7 @@
     <div class="col-md-2 d-grid">
       <button class="btn btn-bh"><i class="bi bi-funnel"></i> Filtrele</button>
     </div>
+    <% if (!past) { %>
     <div class="col-md-4">
       <label class="form-label small text-secondary" for="tarih">Tarih</label>
       <select id="tarih" class="form-select" name="tarih">
@@ -69,14 +76,19 @@
     <div class="col-12">
       <div class="form-text">Hazır bir tarih seçerseniz başlangıç ve bitiş alanları dikkate alınmaz.</div>
     </div>
+    <% } else if (filtered) { %>
+    <div class="col-md-2 d-grid"><a href="/etkinlikler?gecmis=1" class="btn btn-bh-outline"><i class="bi bi-x-lg"></i> Temizle</a></div>
+    <% } %>
   </form>
 
+  <% if (!past) { %>
   <div class="d-flex flex-wrap gap-2 mt-3">
     <a href="/etkinlikler" class="btn btn-sm <%= !category ? 'btn-bh-chip active' : 'btn-bh-chip' %>">Tümü</a>
     <% navCategories.forEach(c => { %>
       <a href="/kategori/<%= c.slug %>" class="btn btn-sm <%= category && category.id === c.id ? 'btn-bh-chip active' : 'btn-bh-chip' %>"><i class="bi bi-<%= c.icon %>"></i> <%= c.name %></a>
     <% }) %>
   </div>
+  <% } %>
 
   <p class="text-secondary small mt-3">
     <%= events.length %> etkinlik bulundu

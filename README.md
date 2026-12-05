@@ -75,6 +75,31 @@ Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 - **Kapıda bilet kontrolü** (`/admin/bilet-kontrol`): yönetici bilet kodunu veya QR içeriğini girer; sonuç *Geçerli / Kullanılmış / İptal / Bulunamadı* olarak gösterilir. Girişi onaylanan bilet ikinci kez kullanılamaz, yanlış girişler geri alınabilir. Kullanılmış bilet içeren sipariş iptal edilemez.
 - **Profil** (`/profil`): ad/e-posta güncelleme (e-posta değişikliği için mevcut şifre istenir) ve şifre değiştirme.
 
+## Ek özellikler
+
+| Özellik | Açıklama | Nerede |
+|---|---|---|
+| **Kişiye özel öneriler** | Üyenin bilet aldığı ve favorilediği etkinliklerin kategorisi (3 puan) ve şehri (2 puan) puanlanır; bileti alınmış etkinlikler önerilmez. Neden önerildiği kartta yazar. | Ana sayfa · `helpers/recommend.js` |
+| **En çok satanlar / Benzer etkinlikler** | Son 7 günün en çok satanları sıra numarasıyla; etkinlik sayfasında aynı kategori/şehirden etkinlikler | Ana sayfa, etkinlik sayfası |
+| **Favoriler** | Kartlardaki kalp ikonu; favoriler önerileri de etkiler | `/favorilerim` |
+| **Değerlendirme** | Etkinlik bittikten sonra yalnızca bileti olanlar 1–5 yıldız + yorum bırakır (kişi başı bir tane, güncellenebilir). Yönetici uygunsuz yorumları siler. | Etkinlik sayfası, `/etkinlikler?gecmis=1`, `/admin/degerlendirmeler` |
+| **Satış alarmı** | "Satış başlayınca haber ver"; VIP'lere ön satış başlayınca, diğerlerine genel satışta bildirim | Etkinlik sayfası · `helpers/jobs.js` |
+| **Site içi bildirimler** | Menüdeki zil: satış başladı, etkinliğe 1 gün kaldı, sorunuz cevaplandı, bilet hediye edildi, bekleme listesinde sıra geldi, sipariş onayı, otomatik VIP | `/bildirimler` |
+| **Sadakat puanı** | Her 20 ₺'ye 1 puan; 1 puan = 1 ₺; ödemede tutarın en fazla yarısı puanla ödenebilir. İptalde puanlar geri alınır/iade edilir. | Ödeme, profil |
+| **Otomatik VIP** | Toplam harcaması 10.000 ₺'yi geçen üye otomatik VIP olur | `controller/order.js` |
+| **Grup indirimi** | Tek siparişte 4 ve üzeri bilette otomatik %10 | Ödeme |
+| **Bilet hediye etme** | Bilet e-posta ile başka bir üyeye aktarılır; QR kod alıcıya geçer. VIP biletler yalnızca VIP'lere hediye edilebilir. | Sipariş sayfası, `/bilet/:kod` |
+| **PDF bilet** | QR kodlu e-biletler PDF olarak (Türkçe karakter destekli) | `/biletlerim/:kod/pdf` · `helpers/pdf.js` |
+| **Bekleme listesi** | Tükenen bilet türüne sıraya girilir; yer açılınca sıradakine 24 saatliğine 1 bilet ayrılır, süre dolarsa sıradakine geçer | Etkinlik sayfası · `helpers/waitlist.js` |
+| **Koltuk seçimi** | Panelden "sıra × koltuk" düzeni girilen bilet türleri salon planından koltuk seçilerek satılır (ör. Hamlet, talk show) | `/etkinlik/:slug/koltuk/:tür` · `helpers/seats.js` |
+| **Takvim** | Etkinliklerin aylık takvim görünümü | `/takvim` |
+| **Mekan haritası, paylaşma** | OpenStreetMap haritası, WhatsApp / X / bağlantı kopyalama | Etkinlik sayfası |
+| **Koyu tema** | Menüdeki ay/güneş düğmesi; tercih tarayıcıda saklanır | Tüm site |
+| **Bülten** | Altbilgiden abonelik; yönetici listeler | `/admin/bulten` |
+| **Excel'e aktarma** | Siparişler ve bülten aboneleri Türkçe Excel ile uyumlu CSV olarak | `/admin/siparisler`, `/admin/bulten` |
+
+> Zamanlanmış işler (satış alarmı, hatırlatma, bekleme listesi süresi) sunucu açıkken her dakika çalışır. Sonradan eklenen veritabanı sütunları sunucu açılışında mevcut tablolara otomatik eklenir; veriler silinmez.
+
 ---
 
 ## Değerlendirme kriterleri ve projedeki karşılıkları

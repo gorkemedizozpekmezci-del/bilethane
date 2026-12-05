@@ -69,14 +69,28 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Basit şema güncellemesi: sonradan eklenen sütunlar mevcut veritabanında yoksa eklenir
-// (sequelize.sync() var olan tablolara yeni sütun eklemez).
+// Basit şema güncellemesi: modellere sonradan eklenen sütunlar mevcut tablolarda yoksa eklenir
+// (sequelize.sync() yeni tabloları oluşturur ama var olan tablolara sütun eklemez). Veriler korunur.
 async function migrate() {
   const qi = sequelize.getQueryInterface();
-  const ticketCols = await qi.describeTable("Tickets");
-  if (!ticketCols.checkedInAt) {
-    await qi.addColumn("Tickets", "checkedInAt", { type: require("sequelize").DataTypes.DATE, allowNull: true });
-    console.log("Veritabanı güncellendi: Tickets.checkedInAt eklendi");
+  for (const model of Object.values(sequelize.models)) {
+    const table = model.getTableName();
+    let columns;
+    try {
+      columns = await qi.describeTable(table);
+    } catch {
+      continue; // tablo yoksa sync() oluşturur
+    }
+    const existing = new Set(Object.keys(columns).map((c) => c.toLowerCase()));
+    for (const attr of Object.values(model.rawAttributes)) {
+      if (existing.has(attr.field.toLowerCase())) continue;
+      await qi.addColumn(table, attr.field, {
+        type: attr.type,
+        allowNull: attr.allowNull !== false || attr.defaultValue === undefined,
+        defaultValue: attr.defaultValue,
+      });
+      console.log(`Veritabanı güncellendi: ${table}.${attr.field} eklendi`);
+    }
   }
 }
 
@@ -84,6 +98,7 @@ async function migrate() {
   await require("./config/db").ensureDatabase();
   await sequelize.sync();
   await migrate();
+  require("./helpers/jobs").start(); // bildirim, hatırlatma ve bekleme listesi işleri
   await sessionConfig.store.sync();
   await Counter.findOrCreate({ where: { name: "visitors" }, defaults: { value: 0 } });
   app.listen(PORT, () => console.log(`BiletHane çalışıyor: http://localhost:${PORT}`));

@@ -6,6 +6,9 @@ const {
 const { publicUrl, removeUpload } = require("../middleware/upload");
 const { onlineStats } = require("../middleware/counters");
 const { Counter } = require("../model");
+const { notify } = require("../helpers/notify");
+const waitlist = require("../helpers/waitlist");
+const seats = require("../helpers/seats");
 
 // ---- Yardımcılar ----
 const text = (v, max = 255) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -180,23 +183,36 @@ exports.deleteEvent = async (req, res, next) => {
 };
 
 // ---- Bilet türleri ----
+// Koltuk düzeni (sıra x koltuk) girilirse kontenjan otomatik hesaplanır
 function readTicketType(body) {
+  const seatRows = int(body.seatRows) || null;
+  const seatCols = int(body.seatCols) || null;
+  const seated = Boolean(seatRows && seatCols);
   return {
     name: text(body.name, 80),
     description: text(body.description, 200),
     price: int(body.price),
-    capacity: int(body.capacity),
+    capacity: seated ? seatRows * seatCols : int(body.capacity),
     vipOnly: bool(body.vipOnly),
     sortOrder: int(body.sortOrder) || 0,
+    seatRows: seated ? seatRows : null,
+    seatCols: seated ? seatCols : null,
   };
 }
 
-function validateTicketType(v, sold = 0) {
+function validateTicketType(v, existing = null) {
+  const sold = existing ? existing.sold : 0;
   const errors = [];
   if (!v.name) errors.push("Bilet türü adı zorunludur.");
   if (v.price === null || v.price < 0) errors.push("Fiyat 0 veya daha büyük olmalıdır.");
   if (!v.capacity || v.capacity < 1) errors.push("Kontenjan en az 1 olmalıdır.");
   if (v.capacity !== null && v.capacity < sold) errors.push(`Kontenjan, satılmış bilet sayısından (${sold}) az olamaz.`);
+  if (v.seatRows && (v.seatRows > seats.MAX_ROWS || v.seatCols > seats.MAX_COLS)) {
+    errors.push(`Koltuk düzeni en fazla ${seats.MAX_ROWS} sıra ve sırada ${seats.MAX_COLS} koltuk olabilir.`);
+  }
+  if (existing && sold > 0 && (existing.seatRows !== v.seatRows || existing.seatCols !== v.seatCols)) {
+    errors.push("Satış yapılmış bir bilet türünün koltuk düzeni değiştirilemez.");
+  }
   return errors;
 }
 
@@ -217,11 +233,14 @@ exports.updateTicketType = async (req, res, next) => {
   const tt = await TicketType.findByPk(req.params.id);
   if (!tt) return next();
   const v = readTicketType(req.body);
-  const errors = validateTicketType(v, tt.sold);
+  const errors = validateTicketType(v, tt);
   if (errors.length) req.flash("danger", errors.join(" "));
   else {
+    const grew = v.capacity > tt.capacity;
     await tt.update(v);
-    req.flash("success", `"${v.name}" güncellendi.`);
+    // Kontenjan artırıldıysa bekleme listesindekilere yer ayır
+    const offered = grew ? await waitlist.offerFreed(tt.id) : 0;
+    req.flash("success", `"${v.name}" güncellendi.${offered ? ` Bekleme listesindeki ${offered} kişiye bilet ayrıldı.` : ""}`);
   }
   res.redirect(`/admin/etkinlikler/${tt.eventId}/duzenle#biletler`);
 };
@@ -490,12 +509,21 @@ exports.questions = async (req, res) => {
 };
 
 exports.answerQuestion = async (req, res, next) => {
-  const q = await Question.findByPk(req.params.id);
+  const q = await Question.findByPk(req.params.id, { include: [{ model: Event, attributes: ["title", "slug"] }] });
   if (!q) return next();
   const answer = text(req.body.answer, 2000);
   if (answer.length < 2) req.flash("danger", "Cevap boş olamaz.");
   else {
+    const firstAnswer = !q.answer;
     await q.update({ answer, answeredAt: new Date() });
+    if (firstAnswer) {
+      await notify(q.userId, {
+        type: "answer",
+        title: "Sorunuz cevaplandı",
+        body: `${q.Event ? q.Event.title + ": " : ""}"${q.body.slice(0, 80)}${q.body.length > 80 ? "…" : ""}"`,
+        link: q.Event ? `/etkinlik/${q.Event.slug}#sorular` : "/soru-cevap",
+      });
+    }
     req.flash("success", "Soru cevaplandı ve yayınlandı.");
   }
   res.redirect(req.get("Referrer") || "/admin/sorular");
@@ -565,6 +593,7 @@ function findTicket(code) {
     where: { code },
     include: [
       TicketType,
+      { model: User, as: "Holder", attributes: ["name", "role"] },
       { model: Order, include: [{ model: User, attributes: ["name", "email", "role"] }, { model: Event, include: [Category] }] },
     ],
   });
@@ -631,4 +660,66 @@ exports.undoCheckIn = async (req, res) => {
   const [n] = await Ticket.update({ checkedInAt: null }, { where: { code, checkedInAt: { [Op.ne]: null } } });
   req.flash(n ? "info" : "warning", n ? "Giriş geri alındı; bilet tekrar kullanılabilir." : "Bu bilet için geri alınacak bir giriş yok.");
   res.redirect(`/admin/bilet-kontrol?kod=${encodeURIComponent(code)}`);
+};
+
+// ======================= DEĞERLENDİRMELER (moderasyon) =======================
+exports.reviews = async (req, res) => {
+  const { Review } = require("../model");
+  const reviews = await Review.findAll({
+    include: [{ model: User, attributes: ["name", "email", "role"] }, { model: Event, attributes: ["title", "slug"] }],
+    order: [["createdAt", "DESC"]],
+  });
+  res.render("admin/reviews", { title: "Değerlendirmeler", menu: "reviews", reviews });
+};
+
+// ======================= DIŞA AKTARMA (Excel uyumlu CSV) =======================
+// Türkçe Excel'de doğrudan açılsın diye: UTF-8 BOM + noktalı virgül ayırıcı
+function sendCsv(res, filename, header, rows) {
+  const cell = (v) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [header, ...rows].map((r) => r.map(cell).join(";")).join("\r\n");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.send("﻿" + csv);
+}
+
+const csvDate = (d) => (d ? new Date(d).toLocaleString("tr-TR") : "");
+
+exports.ordersCsv = async (req, res) => {
+  const status = ["paid", "cancelled"].includes(req.query.durum) ? req.query.durum : "";
+  const orders = await Order.findAll({
+    where: status ? { status } : {},
+    include: [{ model: User, attributes: ["name", "email", "role"] }, { model: Event, attributes: ["title", "startsAt"] }, { model: Ticket, attributes: ["id", "seatLabel"] }],
+    order: [["createdAt", "DESC"]],
+  });
+  sendCsv(res, `bilethane-siparisler-${new Date().toISOString().slice(0, 10)}.csv`,
+    ["Sipariş", "Tarih", "Durum", "Üye", "E-posta", "Rol", "Etkinlik", "Etkinlik tarihi", "Bilet", "Koltuklar", "Ara toplam", "Grup indirimi", "Kupon", "Kupon indirimi", "Kullanılan puan", "Toplam", "Kazanılan puan"],
+    orders.map((o) => [
+      o.code, csvDate(o.createdAt), o.status === "paid" ? "Ödendi" : "İptal", o.User.name, o.User.email, o.User.role,
+      o.Event.title, csvDate(o.Event.startsAt), o.Tickets.length, o.Tickets.map((t) => t.seatLabel).filter(Boolean).join(" "),
+      o.subtotal, o.groupDiscount, o.couponCode || "", o.discount, o.pointsUsed, o.total, o.pointsEarned,
+    ]));
+};
+
+exports.subscribers = async (req, res) => {
+  const { Subscriber } = require("../model");
+  const subscribers = await Subscriber.findAll({ order: [["createdAt", "DESC"]] });
+  res.render("admin/subscribers", { title: "Bülten Aboneleri", menu: "subscribers", subscribers });
+};
+
+exports.subscribersCsv = async (req, res) => {
+  const { Subscriber } = require("../model");
+  const subscribers = await Subscriber.findAll({ order: [["createdAt", "DESC"]] });
+  sendCsv(res, "bilethane-bulten-aboneleri.csv", ["E-posta", "Abonelik tarihi"], subscribers.map((s) => [s.email, csvDate(s.createdAt)]));
+};
+
+exports.deleteSubscriber = async (req, res, next) => {
+  const { Subscriber } = require("../model");
+  const s = await Subscriber.findByPk(req.params.id);
+  if (!s) return next();
+  await s.destroy();
+  req.flash("success", `${s.email} bültenden çıkarıldı.`);
+  res.redirect("/admin/bulten");
 };

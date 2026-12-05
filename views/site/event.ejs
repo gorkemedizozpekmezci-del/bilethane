@@ -25,6 +25,7 @@
         </ul>
         <% if (phase === 'past') { %>
           <span class="badge text-bg-secondary fs-6">Etkinlik sona erdi</span>
+          <% if (reviews.length) { %><a href="#degerlendirmeler" class="ms-2 bh-hero-rating"><i class="bi bi-star-fill bh-star"></i> <%= avgRating.toFixed(1) %> / 5 · <%= reviews.length %> değerlendirme</a><% } %>
         <% } else { %>
           <div class="bh-countdown" data-countdown="<%= iso(event.startsAt) %>">
             <div><strong data-d>-</strong><span>gün</span></div>
@@ -33,6 +34,29 @@
             <div><strong data-s>-</strong><span>saniye</span></div>
           </div>
         <% } %>
+        <% const isFav = favoriteIds.includes(event.id); const canAlert = currentUser && currentUser.role !== 'admin' && (phase === 'soon' || (phase === 'presale' && !isVip)); %>
+        <div class="bh-hero-actions">
+          <% if (currentUser && currentUser.role !== 'admin') { %>
+            <form action="/favori/<%= event.id %>" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-sm bh-hero-btn <%= isFav ? 'is-on' : '' %>" aria-pressed="<%= isFav %>"><i class="bi bi-heart<%= isFav ? '-fill' : '' %>"></i> <%= isFav ? 'Favorilerde' : 'Favorilere ekle' %></button>
+            </form>
+          <% } %>
+          <% if (canAlert) { %>
+            <form action="/satis-alarmi/<%= event.id %>" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-sm bh-hero-btn <%= alerted ? 'is-on' : '' %>" aria-pressed="<%= alerted %>"><i class="bi bi-alarm<%= alerted ? '-fill' : '' %>"></i> <%= alerted ? 'Alarm kurulu' : 'Satış başlayınca haber ver' %></button>
+            </form>
+          <% } else if (!currentUser && (phase === 'soon' || phase === 'presale')) { %>
+            <a href="/giris?next=/etkinlik/<%= event.slug %>" class="btn btn-sm bh-hero-btn"><i class="bi bi-alarm"></i> Satış başlayınca haber ver</a>
+          <% } %>
+          <span class="bh-share">
+            <span class="small text-secondary me-1">Paylaş:</span>
+            <a class="btn btn-sm bh-hero-btn" href="https://wa.me/?text=<%= encodeURIComponent(event.title + ' - ' + shareUrl) %>" target="_blank" rel="noopener" aria-label="WhatsApp ile paylaş"><i class="bi bi-whatsapp"></i></a>
+            <a class="btn btn-sm bh-hero-btn" href="https://twitter.com/intent/tweet?text=<%= encodeURIComponent(event.title) %>&url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener" aria-label="X ile paylaş"><i class="bi bi-twitter-x"></i></a>
+            <button type="button" class="btn btn-sm bh-hero-btn" data-copy="<%= shareUrl %>" aria-label="Bağlantıyı kopyala"><i class="bi bi-link-45deg"></i> <span>Bağlantıyı kopyala</span></button>
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -43,6 +67,15 @@
     <div class="col-lg-7 order-2 order-lg-1">
       <h2 class="h4">Etkinlik Hakkında</h2>
       <div class="bh-prose text-secondary"><%= event.description %></div>
+
+      <% if (event.latitude && event.longitude) { const d = 0.008; %>
+        <h2 class="h5 mt-5"><i class="bi bi-geo-alt"></i> Mekan: <%= event.venue %></h2>
+        <div class="bh-map">
+          <iframe title="<%= event.venue %> haritası" loading="lazy" referrerpolicy="no-referrer"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=<%= event.longitude - d %>%2C<%= event.latitude - d * 0.6 %>%2C<%= event.longitude + d %>%2C<%= event.latitude + d * 0.6 %>&amp;layer=mapnik&amp;marker=<%= event.latitude %>%2C<%= event.longitude %>"></iframe>
+        </div>
+        <a class="small" href="https://www.openstreetmap.org/?mlat=<%= event.latitude %>&amp;mlon=<%= event.longitude %>#map=16/<%= event.latitude %>/<%= event.longitude %>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Haritayı büyük aç / yol tarifi</a>
+      <% } %>
 
       <% if (news.length) { %>
         <h2 class="h5 mt-5"><i class="bi bi-megaphone"></i> Bu etkinlikle ilgili duyurular</h2>
@@ -65,6 +98,67 @@
             </div>
           <% }) %>
         </div>
+      <% } %>
+
+      <% if (phase === 'past' || reviews.length) { %>
+        <h2 class="h4 mt-5" id="degerlendirmeler"><i class="bi bi-star-half"></i> Değerlendirmeler</h2>
+        <% if (reviews.length) { %>
+          <div class="bh-rating-summary">
+            <div class="text-center">
+              <div class="bh-rating-big"><%= avgRating.toFixed(1) %></div>
+              <div class="bh-stars" aria-label="5 üzerinden <%= avgRating.toFixed(1) %>"><% for (let i = 1; i <= 5; i++) { %><i class="bi bi-star<%= avgRating >= i - 0.25 ? '-fill' : avgRating >= i - 0.75 ? '-half' : '' %>"></i><% } %></div>
+              <div class="small text-secondary"><%= reviews.length %> değerlendirme</div>
+            </div>
+            <div class="flex-grow-1">
+              <% for (let i = 5; i >= 1; i--) { const pct = Math.round(ratingDist[i] / reviews.length * 100); %>
+                <div class="d-flex align-items-center gap-2 small">
+                  <span style="width: 2.2rem"><%= i %> <i class="bi bi-star-fill bh-star"></i></span>
+                  <div class="progress bh-progress flex-grow-1" role="progressbar" aria-label="<%= i %> yıldız" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bh-gold-bg" style="width: <%= pct %>%"></div></div>
+                  <span class="text-secondary" style="width: 2rem"><%= ratingDist[i] %></span>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        <% } else { %>
+          <p class="text-secondary">Henüz değerlendirme yapılmamış.</p>
+        <% } %>
+
+        <% if (canReview) { %>
+          <form action="/etkinlik/<%= event.slug %>/degerlendir" method="post" class="bh-review-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="fw-semibold mb-1"><%= myReview ? 'Değerlendirmenizi güncelleyin' : 'Bu etkinliğe katıldınız. Nasıldı?' %></div>
+            <div class="bh-star-input" role="radiogroup" aria-label="Puan">
+              <% for (let i = 5; i >= 1; i--) { %>
+                <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" <%= myReview && myReview.rating === i ? 'checked' : '' %> required>
+                <label for="star<%= i %>" title="<%= i %> yıldız"><i class="bi bi-star-fill"></i></label>
+              <% } %>
+            </div>
+            <textarea name="comment" class="form-control mt-2" rows="3" maxlength="1000" placeholder="Deneyiminizi paylaşın (isteğe bağlı)" aria-label="Yorum"><%= myReview ? myReview.comment : '' %></textarea>
+            <button class="btn btn-bh btn-sm mt-2"><i class="bi bi-send"></i> <%= myReview ? 'Güncelle' : 'Değerlendir' %></button>
+          </form>
+        <% } else if (phase === 'past' && currentUser && currentUser.role !== 'admin') { %>
+          <p class="small text-secondary">Yalnızca bu etkinliğe bileti olan üyeler değerlendirme yapabilir.</p>
+        <% } %>
+
+        <% reviews.forEach(r => { %>
+          <div class="bh-review">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <strong><%= r.User ? r.User.name : 'Üye' %></strong>
+                <% if (r.User && r.User.role === 'vip') { %><span class="badge bh-vip-badge">VIP</span><% } %>
+                <span class="bh-stars small ms-1"><% for (let i = 1; i <= 5; i++) { %><i class="bi bi-star<%= r.rating >= i ? '-fill' : '' %>"></i><% } %></span>
+                <div class="small text-secondary"><%= dateShort(r.createdAt) %></div>
+              </div>
+              <% if (currentUser && (currentUser.id === r.userId || currentUser.role === 'admin')) { %>
+                <form action="/degerlendirme/<%= r.id %>/sil" method="post" data-confirm="Değerlendirme silinsin mi?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-sm btn-link text-danger p-0" aria-label="Değerlendirmeyi sil"><i class="bi bi-trash"></i></button>
+                </form>
+              <% } %>
+            </div>
+            <% if (r.comment) { %><p class="mb-0 mt-1 bh-prose"><%= r.comment %></p><% } %>
+          </div>
+        <% }) %>
       <% } %>
 
       <h2 class="h4 mt-5" id="sorular"><i class="bi bi-chat-square-text"></i> Soru-Cevap</h2>
@@ -120,20 +214,27 @@
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="eventId" value="<%= event.id %>">
             <% event.TicketTypes.forEach(tt => {
-                 const left = tt.capacity - tt.sold;
+                 const left = availability[tt.id];
                  const locked = tt.vipOnly && !isVip;
                  const pct = Math.round(tt.sold / tt.capacity * 100);
                  const maxQty = Math.min(left, remainingLimit);
+                 const seated = isSeated(tt);
+                 const wait = myWait[tt.id];
+                 const offer = wait && wait.status === 'offered';
+                 const canWait = currentUser && currentUser.role !== 'admin' && !locked && phase !== 'past';
             %>
               <div class="bh-ticket-row <%= tt.vipOnly ? 'is-vip' : '' %> <%= locked ? 'is-locked' : '' %>">
                 <div class="flex-grow-1">
                   <div class="fw-semibold">
                     <%= tt.name %>
                     <% if (tt.vipOnly) { %><span class="badge bh-vip-badge ms-1"><i class="bi bi-gem"></i> VIP'e özel</span><% } %>
+                    <% if (seated) { %><span class="badge bh-badge-navy ms-1"><i class="bi bi-grid-3x3-gap"></i> Numaralı koltuk</span><% } %>
                   </div>
                   <% if (tt.description) { %><div class="small text-secondary"><%= tt.description %></div><% } %>
                   <div class="small mt-1">
-                    <% if (left <= 0) { %>
+                    <% if (offer) { %>
+                      <span class="text-success fw-semibold"><i class="bi bi-hourglass-split"></i> Size 1 bilet ayrıldı · <%= dateTime(wait.expiresAt) %> tarihine kadar</span>
+                    <% } else if (left <= 0) { %>
                       <span class="text-danger fw-semibold">Tükendi</span>
                     <% } else if (left <= Math.max(20, tt.capacity * 0.1)) { %>
                       <span class="bh-text-low fw-semibold"><i class="bi bi-lightning-charge"></i> Son <%= num(left) %> bilet!</span>
@@ -144,15 +245,29 @@
                   <div class="progress bh-progress mt-1" role="progressbar" aria-label="Doluluk" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar <%= tt.vipOnly ? 'bh-gold-bg' : '' %>" style="width: <%= pct %>%"></div>
                   </div>
+                  <% if (left <= 0 && canWait && !offer) { %>
+                    <div class="mt-2">
+                      <% if (wait) { %>
+                        <span class="small text-secondary"><i class="bi bi-people"></i> Bekleme listesindesiniz (sıra: <%= wait.position %>)</span>
+                        <button class="btn btn-link btn-sm p-0 ms-1" formaction="/bekleme-listesi/<%= tt.id %>/cik" formmethod="post">Listeden çık</button>
+                      <% } else { %>
+                        <button class="btn btn-sm btn-bh-outline" formaction="/bekleme-listesi/<%= tt.id %>" formmethod="post"><i class="bi bi-hourglass"></i> Bekleme listesine katıl</button>
+                      <% } %>
+                    </div>
+                  <% } %>
                 </div>
                 <div class="text-end ms-3" style="min-width: 110px">
                   <div class="fw-bold fs-5"><%= money(tt.price) %></div>
                   <% if (locked) { %>
                     <span class="small bh-text-vip"><i class="bi bi-lock-fill"></i> Yalnızca VIP</span>
                   <% } else if (!block && left > 0 && maxQty > 0) { %>
-                    <select name="qty[t<%= tt.id %>]" class="form-select form-select-sm mt-1" aria-label="<%= tt.name %> adet">
-                      <% for (let i = 0; i <= maxQty; i++) { %><option value="<%= i %>"><%= i %> adet</option><% } %>
-                    </select>
+                    <% if (seated) { %>
+                      <a href="/etkinlik/<%= event.slug %>/koltuk/<%= tt.id %>" class="btn btn-sm btn-bh mt-1"><i class="bi bi-grid-3x3-gap"></i> Koltuk seç</a>
+                    <% } else { %>
+                      <select name="qty[t<%= tt.id %>]" class="form-select form-select-sm mt-1" aria-label="<%= tt.name %> adet">
+                        <% for (let i = 0; i <= maxQty; i++) { %><option value="<%= i %>"><%= i %> adet</option><% } %>
+                      </select>
+                    <% } %>
                   <% } %>
                 </div>
               </div>
@@ -164,6 +279,7 @@
                 <button class="btn btn-bh btn-lg w-100 mt-3"><i class="bi bi-cart-check"></i> Devam Et</button>
                 <p class="small text-secondary mt-2 mb-0 text-center">
                   <%= roleLabel(currentUser.role) %> olarak bu etkinlik için en fazla <%= limit %> bilet alabilirsiniz<% if (userTicketCount) { %> (aldığınız: <%= userTicketCount %>)<% } %>.
+                  <br><i class="bi bi-people-fill"></i> <%= GROUP_MIN %> ve üzeri bilette <strong>%<%= GROUP_RATE %> grup indirimi</strong> otomatik uygulanır.
                 </p>
               <% } else { %>
                 <div class="alert alert-info small mt-3 mb-0">Bu etkinlik için bilet limitinize (<%= limit %>) ulaştınız. <a href="/biletlerim">Biletlerinizi görün.</a></div>
@@ -193,6 +309,22 @@
     </div>
   </div>
 </section>
+
+<% if (similar.length) { %>
+<section class="container mt-5">
+  <div class="bh-section-title">
+    <div>
+      <h2 class="h3 mb-0">Benzer Etkinlikler</h2>
+      <p class="text-secondary mb-0">Aynı kategoriden veya aynı şehirden etkinlikler</p>
+    </div>
+  </div>
+  <div class="row g-4">
+    <% similar.forEach(e => { %>
+      <div class="col-sm-6 col-lg-3"><%- include('../partials/event-card', { event: e, reason: e.categoryId === event.categoryId ? 'Aynı kategori' : event.city + ' etkinliği' }) %></div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
 
 <%- include('../partials/lightbox') %>
 <%- include('../partials/foot') %>

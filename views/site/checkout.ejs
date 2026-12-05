@@ -18,7 +18,8 @@
             <tbody>
               <% s.lines.forEach(l => { %>
                 <tr>
-                  <td><%= l.ticketType.name %> <% if (l.ticketType.vipOnly) { %><span class="badge bh-vip-badge"><i class="bi bi-gem"></i> VIP</span><% } %></td>
+                  <td><%= l.ticketType.name %> <% if (l.ticketType.vipOnly) { %><span class="badge bh-vip-badge"><i class="bi bi-gem"></i> VIP</span><% } %>
+                    <% if (l.seats) { %><div class="small text-secondary"><i class="bi bi-grid-3x3-gap"></i> Koltuk: <%= l.seats.join(', ') %></div><% } %></td>
                   <td class="text-center"><%= l.qty %></td>
                   <td class="text-end"><%= money(l.ticketType.price) %></td>
                   <td class="text-end"><%= money(l.lineTotal) %></td>
@@ -59,6 +60,23 @@
           <% } %>
         </div>
       </div>
+
+      <div class="card bh-side-card mt-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h2 class="h6 mb-1"><i class="bi bi-coin bh-text-vip"></i> Sadakat Puanı</h2>
+            <div class="small text-secondary">
+              Bakiyeniz: <strong><%= num(s.availablePoints) %> puan</strong> (1 puan = 1 ₺). Bu siparişte en fazla <%= num(Math.min(s.availablePoints, s.maxPoints)) %> puan kullanabilirsiniz.
+            </div>
+          </div>
+          <% if (s.availablePoints > 0 && s.maxPoints > 0) { %>
+            <form action="/odeme/puan" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-sm <%= s.usePoints ? 'btn-outline-danger' : 'btn-bh' %>"><%= s.usePoints ? 'Puan kullanma' : 'Puanlarımı kullan' %></button>
+            </form>
+          <% } %>
+        </div>
+      </div>
     </div>
 
     <div class="col-lg-5">
@@ -67,8 +85,14 @@
           <h2 class="h5">Sipariş Özeti</h2>
           <dl class="row mb-0">
             <dt class="col-7 fw-normal text-secondary">Ara toplam (<%= s.count %> bilet)</dt><dd class="col-5 text-end"><%= money(s.subtotal) %></dd>
+            <% if (s.groupDiscount) { %>
+              <dt class="col-7 fw-normal text-success">Grup indirimi (%<%= GROUP_RATE %>)</dt><dd class="col-5 text-end text-success">−<%= money(s.groupDiscount) %></dd>
+            <% } %>
             <% if (s.discount) { %>
               <dt class="col-7 fw-normal text-success">Kupon indirimi</dt><dd class="col-5 text-end text-success">−<%= money(s.discount) %></dd>
+            <% } %>
+            <% if (s.pointsUsed) { %>
+              <dt class="col-7 fw-normal text-success">Sadakat puanı</dt><dd class="col-5 text-end text-success">−<%= money(s.pointsUsed) %></dd>
             <% } %>
             <dt class="col-7 fw-normal text-secondary">Hizmet bedeli</dt><dd class="col-5 text-end">0 ₺</dd>
           </dl>
@@ -76,6 +100,8 @@
           <div class="d-flex justify-content-between align-items-center">
             <span class="fs-5">Toplam</span><span class="fs-3 fw-bold"><%= money(s.total) %></span>
           </div>
+          <% if (s.pointsToEarn) { %><div class="small text-end bh-text-vip"><i class="bi bi-coin"></i> Bu siparişle <strong>+<%= s.pointsToEarn %> puan</strong> kazanacaksınız</div><% } %>
+          <% if (!s.groupDiscount && s.count < GROUP_MIN && s.limit >= GROUP_MIN) { %><div class="small text-end text-secondary"><%= GROUP_MIN %> ve üzeri bilette %<%= GROUP_RATE %> grup indirimi</div><% } %>
           <div class="alert alert-secondary small mt-3">
             <i class="bi bi-shield-check"></i> Bu bir ders projesidir. Ödeme <strong>simülasyondur</strong>, kart bilgisi istenmez ve gerçek ücret alınmaz.
           </div>

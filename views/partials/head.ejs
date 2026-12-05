@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="/vendor/fonts/archivo/600.css">
   <link rel="stylesheet" href="/vendor/fonts/archivo/800.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script>
+    // Koyu tema tercihi sayfa çizilmeden uygulanır (beyaz parlama olmasın diye)
+    try { if (localStorage.getItem("bh-theme") === "dark") { document.documentElement.dataset.theme = "dark"; document.documentElement.dataset.bsTheme = "dark"; } } catch (e) {}
+  </script>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg sticky-top bh-nav">
@@ -25,12 +29,15 @@
           <a class="nav-link dropdown-toggle <%= currentPath.startsWith('/etkinlik') || currentPath.startsWith('/kategori') ? 'active' : '' %>" href="/etkinlikler" role="button" data-bs-toggle="dropdown" aria-expanded="false">Etkinlikler</a>
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" href="/etkinlikler"><i class="bi bi-grid"></i> Tüm Etkinlikler</a></li>
+            <li><a class="dropdown-item" href="/takvim"><i class="bi bi-calendar3"></i> Etkinlik Takvimi</a></li>
+            <li><a class="dropdown-item" href="/etkinlikler?gecmis=1"><i class="bi bi-clock-history"></i> Geçmiş Etkinlikler</a></li>
             <li><hr class="dropdown-divider"></li>
             <% (locals.navCategories || []).forEach(c => { %>
               <li><a class="dropdown-item" href="/kategori/<%= c.slug %>"><i class="bi bi-<%= c.icon %>" style="color: <%= c.color %>"></i> <%= c.name %></a></li>
             <% }) %>
           </ul>
         </li>
+        <li class="nav-item"><a class="nav-link <%= currentPath === '/takvim' ? 'active' : '' %>" href="/takvim">Takvim</a></li>
         <li class="nav-item"><a class="nav-link <%= currentPath.startsWith('/haber') ? 'active' : '' %>" href="/haberler">Duyurular</a></li>
         <li class="nav-item"><a class="nav-link <%= currentPath === '/galeri' ? 'active' : '' %>" href="/galeri">Galeri</a></li>
         <li class="nav-item"><a class="nav-link <%= currentPath === '/soru-cevap' ? 'active' : '' %>" href="/soru-cevap">Soru-Cevap</a></li>
@@ -39,7 +46,12 @@
       <form class="d-flex me-lg-3 mb-2 mb-lg-0" role="search" action="/etkinlikler" method="get">
         <input class="form-control form-control-sm bh-search" type="search" name="q" placeholder="Etkinlik ara..." aria-label="Etkinlik ara">
       </form>
+      <button type="button" class="btn btn-sm bh-icon-btn me-2" data-theme-toggle title="Koyu / açık tema" aria-label="Koyu veya açık temaya geç"><i class="bi bi-moon-stars"></i></button>
       <% if (currentUser) { %>
+        <a href="/bildirimler" class="btn btn-sm bh-icon-btn me-2 position-relative" title="Bildirimler" aria-label="Bildirimler<%= unreadCount ? ' (' + unreadCount + ' okunmamış)' : '' %>">
+          <i class="bi bi-bell"></i>
+          <% if (unreadCount) { %><span class="bh-bell-count"><%= unreadCount > 9 ? '9+' : unreadCount %></span><% } %>
+        </a>
         <div class="dropdown">
           <button class="btn btn-sm btn-bh-outline dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-circle"></i> <%= currentUser.name %>
@@ -49,11 +61,15 @@
             <% if (currentUser.role === 'admin') { %>
               <li><a class="dropdown-item" href="/admin"><i class="bi bi-speedometer2"></i> Yönetim Paneli</a></li>
             <% } else { %>
+              <li><span class="dropdown-item-text small"><i class="bi bi-coin bh-text-vip"></i> <strong><%= num(currentUser.points) %></strong> sadakat puanı</span></li>
+              <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="/biletlerim"><i class="bi bi-ticket-detailed"></i> Biletlerim</a></li>
+              <li><a class="dropdown-item" href="/favorilerim"><i class="bi bi-heart"></i> Favorilerim</a></li>
               <% if (currentUser.role === 'user') { %>
                 <li><a class="dropdown-item bh-text-vip" href="/vip"><i class="bi bi-gem"></i> VIP Ol</a></li>
               <% } %>
             <% } %>
+            <li><a class="dropdown-item" href="/bildirimler"><i class="bi bi-bell"></i> Bildirimler<% if (unreadCount) { %> <span class="badge bg-danger"><%= unreadCount %></span><% } %></a></li>
             <li><a class="dropdown-item" href="/profil"><i class="bi bi-person-circle"></i> Profilim</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>

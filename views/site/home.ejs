@@ -47,6 +47,38 @@
   </div>
 </section>
 
+<% if (recommended && recommended.events.length) { %>
+<section class="container mt-5">
+  <div class="bh-section-title">
+    <div>
+      <h2 class="h3 mb-0"><i class="bi bi-magic"></i> <%= recommended.personal ? 'Size Özel Öneriler' : 'Sizin İçin Seçtiklerimiz' %></h2>
+      <p class="text-secondary mb-0"><%= recommended.personal ? 'Aldığınız biletlere ve favorilerinize göre seçildi' : 'Bilet aldıkça öneriler size göre şekillenecek' %></p>
+    </div>
+  </div>
+  <div class="row g-4">
+    <% recommended.events.forEach(e => { %>
+      <div class="col-sm-6 col-lg-3"><%- include('../partials/event-card', { event: e, reason: e.recoReason }) %></div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% if (topSellers.length) { %>
+<section class="container mt-5">
+  <div class="bh-section-title">
+    <div>
+      <h2 class="h3 mb-0"><i class="bi bi-fire"></i> Bu Hafta En Çok Satanlar</h2>
+      <p class="text-secondary mb-0">Son 7 günde en çok bilet satılan etkinlikler</p>
+    </div>
+  </div>
+  <div class="row g-4">
+    <% topSellers.forEach((e, i) => { %>
+      <div class="col-sm-6 col-lg-3"><%- include('../partials/event-card', { event: e, rank: i + 1, reason: e.recentSales + ' bilet satıldı' }) %></div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
 <section class="container mt-5">
   <div class="bh-section-title">
     <div>

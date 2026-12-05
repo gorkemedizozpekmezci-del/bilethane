@@ -27,14 +27,30 @@
                 <div>
                   <div class="small text-uppercase opacity-75">BiletHane e-bilet <%= i + 1 %>/<%= order.Tickets.length %></div>
                   <div class="fw-bold"><%= t.TicketType.name %> <% if (t.TicketType.vipOnly) { %><i class="bi bi-gem"></i><% } %></div>
-                  <div class="small"><%= money(t.price) %></div>
+                  <div class="small"><%= money(t.price) %><%= t.seatLabel ? ' · Koltuk ' + t.seatLabel : '' %></div>
                 </div>
                 <i class="bi bi-<%= order.Event.Category.icon %> fs-2 opacity-50"></i>
               </div>
               <div class="bh-eticket-body">
-                <img src="<%= qrs[t.code] %>" alt="QR kod: <%= t.code %>" width="150" height="150">
+                <% if (t.Holder) { %>
+                  <div class="bh-gifted"><i class="bi bi-gift fs-1"></i><div class="small mt-1"><strong><%= t.Holder.name %></strong> adlı üyeye hediye edildi<br><span class="text-secondary"><%= dateTime(t.giftedAt) %></span></div></div>
+                <% } else { %>
+                  <img src="<%= qrs[t.code] %>" alt="QR kod: <%= t.code %>" width="150" height="150">
+                <% } %>
                 <code class="d-block mt-2"><%= t.code %></code>
                 <% if (t.status === 'cancelled') { %><span class="badge text-bg-danger mt-2">Geçersiz</span><% } else if (t.checkedInAt) { %><span class="badge text-bg-secondary mt-2"><i class="bi bi-door-closed"></i> Kullanıldı · <%= dateTime(t.checkedInAt) %></span><% } %>
+                <% if (currentUser.id === order.userId && giftable(order, t)) { %>
+                  <details class="bh-gift-box mt-2">
+                    <summary class="small"><i class="bi bi-gift"></i> Bu bileti hediye et</summary>
+                    <form action="/bilet/<%= t.code %>/hediye" method="post" class="mt-2" data-confirm="Bilet bu üyeye hediye edilsin mi? QR kod sizin hesabınızdan kalkacak ve geri alınamaz.">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <div class="input-group input-group-sm">
+                        <input type="email" name="email" class="form-control" placeholder="Üyenin e-postası" required aria-label="Hediye edilecek üyenin e-postası">
+                        <button class="btn btn-bh">Gönder</button>
+                      </div>
+                    </form>
+                  </details>
+                <% } %>
               </div>
             </div>
           </div>
@@ -47,13 +63,25 @@
           <h2 class="h6">Ödeme bilgisi</h2>
           <dl class="row small mb-0">
             <dt class="col-6 fw-normal text-secondary">Ara toplam</dt><dd class="col-6 text-end"><%= money(order.subtotal) %></dd>
+            <% if (order.groupDiscount) { %>
+              <dt class="col-6 fw-normal text-success">Grup indirimi</dt><dd class="col-6 text-end text-success">−<%= money(order.groupDiscount) %></dd>
+            <% } %>
             <% if (order.discount) { %>
               <dt class="col-6 fw-normal text-success">Kupon (<%= order.couponCode %>)</dt><dd class="col-6 text-end text-success">−<%= money(order.discount) %></dd>
             <% } %>
+            <% if (order.pointsUsed) { %>
+              <dt class="col-6 fw-normal text-success">Sadakat puanı</dt><dd class="col-6 text-end text-success">−<%= money(order.pointsUsed) %></dd>
+            <% } %>
             <dt class="col-6">Toplam</dt><dd class="col-6 text-end fw-bold"><%= money(order.total) %></dd>
+            <% if (order.pointsEarned && order.status === 'paid') { %>
+              <dt class="col-6 fw-normal bh-text-vip">Kazanılan puan</dt><dd class="col-6 text-end bh-text-vip">+<%= order.pointsEarned %></dd>
+            <% } %>
           </dl>
         </div>
       </div>
+      <% if (order.status === 'paid' && order.Tickets.some(t => t.status === 'valid' && !t.holderId)) { %>
+        <a href="/biletlerim/<%= order.code %>/pdf" class="btn btn-bh w-100 mt-3"><i class="bi bi-file-earmark-pdf"></i> Biletleri PDF olarak indir</a>
+      <% } %>
       <% if (cancellable && currentUser.id === order.userId) { %>
         <form action="/biletlerim/<%= order.code %>/iptal" method="post" class="mt-3" data-confirm="Siparişi iptal etmek istediğinize emin misiniz? Biletleriniz geçersiz olacak.">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

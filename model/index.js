@@ -11,6 +11,7 @@ const User = sequelize.define("User", {
   passwordHash: { type: DataTypes.STRING, allowNull: false },
   role: { type: DataTypes.ENUM("user", "vip", "admin"), allowNull: false, defaultValue: "user" },
   vipSince: { type: DataTypes.DATE },
+  points: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }, // sadakat puanı (1 puan = 1 ₺)
 });
 
 // Etkinlik kategorisi: Konser, Maç, Talk Show ...
@@ -38,6 +39,8 @@ const Event = sequelize.define("Event", {
   image: { type: DataTypes.STRING },
   featured: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   published: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+  latitude: { type: DataTypes.FLOAT },   // mekan haritası için enlem
+  longitude: { type: DataTypes.FLOAT },  // mekan haritası için boylam
 });
 
 // Bilet türü: her etkinliğin kendi kontenjanlı bilet türleri vardır.
@@ -50,6 +53,9 @@ const TicketType = sequelize.define("TicketType", {
   sold: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   vipOnly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   sortOrder: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+  // Numaralı koltuk düzeni: ikisi de doluysa bu bilet türü koltuk seçimiyle satılır (kapasite = sıra x koltuk)
+  seatRows: { type: DataTypes.INTEGER },
+  seatCols: { type: DataTypes.INTEGER },
 });
 
 // Kupon: yüzde veya sabit tutar indirim. Misafirler kupon kullanamaz.
@@ -74,6 +80,10 @@ const Order = sequelize.define("Order", {
   total: { type: DataTypes.INTEGER, allowNull: false },
   couponCode: { type: DataTypes.STRING(40) },
   status: { type: DataTypes.ENUM("paid", "cancelled"), allowNull: false, defaultValue: "paid" },
+  groupDiscount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }, // grup indirimi
+  pointsUsed: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },    // harcanan sadakat puanı
+  pointsEarned: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },  // kazanılan sadakat puanı
+  remindedAt: { type: DataTypes.DATE }, // "etkinliğe 1 gün kaldı" bildirimi gönderildi mi
 });
 
 // Bilet: siparişteki her bir koltuk/giriş hakkı. QR kod bu koddan üretilir.
@@ -82,6 +92,8 @@ const Ticket = sequelize.define("Ticket", {
   price: { type: DataTypes.INTEGER, allowNull: false },
   status: { type: DataTypes.ENUM("valid", "cancelled"), allowNull: false, defaultValue: "valid" },
   checkedInAt: { type: DataTypes.DATE }, // kapıda kontrol edilip giriş yapıldığı an (boşsa kullanılmamış)
+  seatLabel: { type: DataTypes.STRING(10) }, // numaralı koltuk (ör. "C12")
+  giftedAt: { type: DataTypes.DATE },        // hediye edildiği an (holderId ile birlikte)
 });
 
 // Duyuru / Haber
@@ -113,6 +125,42 @@ const Counter = sequelize.define("Counter", {
   name: { type: DataTypes.STRING(40), primaryKey: true },
   value: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
 }, { timestamps: false });
+
+// Favori etkinlikler
+const Favorite = sequelize.define("Favorite", {}, { indexes: [{ unique: true, fields: ["userId", "eventId"] }] });
+
+// Etkinlik değerlendirmesi (yalnızca etkinliğe bileti olanlar, etkinlik bittikten sonra)
+const Review = sequelize.define("Review", {
+  rating: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1, max: 5 } },
+  comment: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+}, { indexes: [{ unique: true, fields: ["userId", "eventId"] }] });
+
+// "Satış başlayınca haber ver" alarmı
+const SaleAlert = sequelize.define("SaleAlert", {
+  notifiedAt: { type: DataTypes.DATE },
+}, { indexes: [{ unique: true, fields: ["userId", "eventId"] }] });
+
+// Site içi bildirim
+const Notification = sequelize.define("Notification", {
+  type: { type: DataTypes.STRING(30), allowNull: false, defaultValue: "info" },
+  title: { type: DataTypes.STRING(150), allowNull: false },
+  body: { type: DataTypes.STRING(500), allowNull: false, defaultValue: "" },
+  link: { type: DataTypes.STRING(255) },
+  readAt: { type: DataTypes.DATE },
+});
+
+// Bülten aboneleri
+const Subscriber = sequelize.define("Subscriber", {
+  email: { type: DataTypes.STRING(120), allowNull: false, unique: true, validate: { isEmail: true } },
+});
+
+// Bekleme listesi: tükenen bilet türü için sıra. İptal olan bilet sıradakine 24 saatliğine ayrılır.
+// waiting: sırada | offered: bilet ayrıldı | done: satın aldı | expired: süre doldu | cancelled: listeden çıktı
+const WaitlistEntry = sequelize.define("WaitlistEntry", {
+  status: { type: DataTypes.ENUM("waiting", "offered", "done", "expired", "cancelled"), allowNull: false, defaultValue: "waiting" },
+  offeredAt: { type: DataTypes.DATE },
+  expiresAt: { type: DataTypes.DATE },
+});
 
 // ---- İlişkiler ----
 Category.hasMany(Event, { foreignKey: { name: "categoryId", allowNull: false }, onDelete: "RESTRICT" });
@@ -147,6 +195,33 @@ Question.belongsTo(Event, { foreignKey: "eventId" });
 User.hasMany(Question, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
 Question.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
 
+// Hediye edilen bilet: holderId bileti kullanacak kişi (boşsa sipariş sahibi)
+User.hasMany(Ticket, { as: "HeldTickets", foreignKey: "holderId", onDelete: "SET NULL" });
+Ticket.belongsTo(User, { as: "Holder", foreignKey: "holderId" });
+
+User.hasMany(Favorite, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
+Favorite.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
+Event.hasMany(Favorite, { foreignKey: { name: "eventId", allowNull: false }, onDelete: "CASCADE" });
+Favorite.belongsTo(Event, { foreignKey: { name: "eventId", allowNull: false } });
+
+User.hasMany(Review, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
+Review.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
+Event.hasMany(Review, { foreignKey: { name: "eventId", allowNull: false }, onDelete: "CASCADE" });
+Review.belongsTo(Event, { foreignKey: { name: "eventId", allowNull: false } });
+
+User.hasMany(SaleAlert, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
+SaleAlert.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
+Event.hasMany(SaleAlert, { foreignKey: { name: "eventId", allowNull: false }, onDelete: "CASCADE" });
+SaleAlert.belongsTo(Event, { foreignKey: { name: "eventId", allowNull: false } });
+
+User.hasMany(Notification, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
+Notification.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
+
+User.hasMany(WaitlistEntry, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
+WaitlistEntry.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
+TicketType.hasMany(WaitlistEntry, { foreignKey: { name: "ticketTypeId", allowNull: false }, onDelete: "CASCADE" });
+WaitlistEntry.belongsTo(TicketType, { foreignKey: { name: "ticketTypeId", allowNull: false } });
+
 // ---- Slug hook'ları ----
 slugHook(Category, "name");
 slugHook(Event, "title");
@@ -154,4 +229,5 @@ slugHook(News, "title");
 
 module.exports = {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question, Counter,
+  Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry,
 };

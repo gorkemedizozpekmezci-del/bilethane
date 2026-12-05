@@ -1,9 +1,13 @@
 // Ziyaretçilere açık sayfalar: ana sayfa, etkinlikler, haberler, galeri, soru-cevap, site haritası, VIP
 const { Op } = require("sequelize");
 const {
-  Event, Category, TicketType, News, GalleryImage, Question, User, Ticket,
+  Event, Category, TicketType, News, GalleryImage, Question, User, Ticket, Review, SaleAlert, WaitlistEntry,
 } = require("../model");
+const waitlist = require("../helpers/waitlist");
+const seats = require("../helpers/seats");
 const sale = require("../helpers/sale");
+const reco = require("../helpers/recommend");
+const { ratingsFor, hasTicketFor } = require("./member");
 
 const upcoming = () => ({ published: true, startsAt: { [Op.gt]: new Date() } });
 const str = (v, max = 100) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -22,7 +26,12 @@ exports.home = async (req, res) => {
     Ticket.count({ where: { status: "valid" } }),
   ]);
   const stats = { events: eventCount, cities: cityRows.length, tickets };
-  res.render("site/home", { title: "Ana Sayfa", featured, upcomingEvents, news, categories, stats });
+  // En çok satanlar herkese; kişiye özel öneriler yalnızca üye ve VIP'lere
+  const [topSellers, recommended] = await Promise.all([
+    reco.bestsellers({ days: 7, limit: 4 }),
+    req.user && req.user.role !== "admin" ? reco.recommendFor(req.user, { limit: 4 }) : null,
+  ]);
+  res.render("site/home", { title: "Ana Sayfa", featured, upcomingEvents, news, categories, stats, topSellers, recommended });
 };
 
 // Tarih filtresi seçenekleri (etkinlikler sayfasındaki "Tarih" listesi)
@@ -80,15 +89,18 @@ exports.events = async (req, res, next) => {
   const fromStr = preset ? "" : str(req.query.baslangic, 10);
   const toStr = preset ? "" : str(req.query.bitis, 10);
 
-  const where = upcoming();
+  const past = req.query.gecmis === "1"; // geçmiş etkinlikler (değerlendirmeleriyle)
+  const now = new Date();
+  const where = past ? { published: true, startsAt: { [Op.lte]: now } } : upcoming();
   if (q) where.title = { [Op.like]: `%${q}%` };
   if (city) where.city = city;
 
-  // Tarih aralığı: geçmiş etkinlikler zaten hariç, alt sınır "şimdi"den önce olamaz
-  const range = dateRange(preset, fromStr, toStr);
-  const now = new Date();
-  if (range.from && range.from > now) where.startsAt = { [Op.gte]: range.from };
-  if (range.to) where.startsAt = { ...where.startsAt, [Op.lt]: range.to };
+  // Tarih aralığı (yalnızca yaklaşan etkinliklerde): alt sınır "şimdi"den önce olamaz
+  if (!past) {
+    const range = dateRange(preset, fromStr, toStr);
+    if (range.from && range.from > now) where.startsAt = { [Op.gte]: range.from };
+    if (range.to) where.startsAt = { ...where.startsAt, [Op.lt]: range.to };
+  }
 
   let category = null;
   if (categorySlug) {
@@ -98,12 +110,16 @@ exports.events = async (req, res, next) => {
   }
 
   const [events, cityRows] = await Promise.all([
-    Event.findAll({ where, include: [Category, TicketType], order: [["startsAt", "ASC"]] }),
-    Event.findAll({ attributes: ["city"], where: upcoming(), group: ["city"], order: [["city", "ASC"]] }),
+    Event.findAll({ where, include: [Category, TicketType], order: [["startsAt", past ? "DESC" : "ASC"]] }),
+    Event.findAll({ attributes: ["city"], where: past ? { published: true } : upcoming(), group: ["city"], order: [["city", "ASC"]] }),
   ]);
+  if (past) {
+    const ratings = await ratingsFor(events.map((e) => e.id));
+    events.forEach((e) => { if (ratings[e.id]) { e.avgRating = ratings[e.id].avg; e.reviewCount = ratings[e.id].count; } });
+  }
   res.render("site/events", {
-    title: category ? category.name : "Tüm Etkinlikler",
-    events, category, q, city, cities: cityRows.map((r) => r.city),
+    title: past ? "Geçmiş Etkinlikler" : category ? category.name : "Tüm Etkinlikler",
+    events, category, q, city, cities: cityRows.map((r) => r.city), past,
     datePresets: DATE_PRESETS, preset, fromStr, toStr,
     filtered: Boolean(q || city || category || preset || fromStr || toStr),
   });
@@ -121,12 +137,47 @@ exports.eventDetail = async (req, res, next) => {
   const qWhere = { eventId: event.id, answer: { [Op.ne]: null } };
   const questionWhere = req.user ? { eventId: event.id, [Op.or]: [{ answer: { [Op.ne]: null } }, { userId: req.user.id }] } : qWhere;
 
-  const [questions, gallery, news, userTicketCount] = await Promise.all([
+  const [questions, gallery, news, userTicketCount, similar] = await Promise.all([
     Question.findAll({ where: questionWhere, include: [{ model: User, attributes: ["name"] }], order: [["createdAt", "DESC"]] }),
     GalleryImage.findAll({ where: { eventId: event.id }, order: [["createdAt", "DESC"]], limit: 8 }),
     News.findAll({ where: { eventId: event.id }, order: [["publishedAt", "DESC"]], limit: 3 }),
     req.user ? sale.userTicketsForEvent(req.user.id, event.id) : 0,
+    reco.similarTo(event, { limit: 4 }),
   ]);
+
+  // Değerlendirmeler, satış alarmı
+  const phase = sale.eventPhase(event);
+  const isMember = req.user && req.user.role !== "admin";
+  const [reviews, alert, canReview] = await Promise.all([
+    Review.findAll({ where: { eventId: event.id }, include: [{ model: User, attributes: ["name", "role"] }], order: [["createdAt", "DESC"]] }),
+    isMember ? SaleAlert.findOne({ where: { userId: req.user.id, eventId: event.id } }) : null,
+    isMember && phase === "past" ? hasTicketFor(req.user.id, event.id) : false,
+  ]);
+  const ratingDist = [0, 0, 0, 0, 0, 0];
+  reviews.forEach((r) => { ratingDist[r.rating] += 1; });
+  const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+  const myReview = req.user ? reviews.find((r) => r.userId === req.user.id) : null;
+
+  // Bilet türü başına kullanıcının alabileceği adet (bekleme listesinden başkalarına ayrılanlar düşülür)
+  // ve kullanıcının bekleme listesi durumu
+  const typeIds = event.TicketTypes.map((t) => t.id);
+  const held = await waitlist.heldCounts(typeIds);
+  const myEntries = isMember
+    ? await WaitlistEntry.findAll({ where: { userId: req.user.id, ticketTypeId: typeIds, status: { [Op.in]: ["waiting", "offered"] } } })
+    : [];
+  const availability = {};
+  const myWait = {};
+  for (const tt of event.TicketTypes) {
+    const entry = myEntries.find((e) => e.ticketTypeId === tt.id);
+    const ownOffer = entry && entry.status === "offered" && new Date(entry.expiresAt) > new Date() ? 1 : 0;
+    availability[tt.id] = Math.max(0, tt.capacity - tt.sold - (held[tt.id] || 0) + ownOffer);
+    if (entry) {
+      const position = entry.status === "waiting"
+        ? await WaitlistEntry.count({ where: { ticketTypeId: tt.id, status: "waiting", createdAt: { [Op.lte]: entry.createdAt } } })
+        : 0;
+      myWait[tt.id] = { status: entry.status, expiresAt: entry.expiresAt, position };
+    }
+  }
 
   const limit = req.user ? sale.PER_EVENT_LIMIT[req.user.role] || 0 : 0;
   res.render("site/event", {
@@ -135,12 +186,17 @@ exports.eventDetail = async (req, res, next) => {
     questions,
     gallery,
     news,
-    phase: sale.eventPhase(event),
+    phase,
     block: sale.purchaseBlock(event, req.user),
     limit,
     userTicketCount,
     remainingLimit: Math.max(0, limit - userTicketCount),
     hasVipTickets: event.TicketTypes.some((t) => t.vipOnly),
+    similar,
+    reviews, ratingDist, avgRating, myReview, canReview,
+    availability, myWait, isSeated: seats.isSeated, GROUP_MIN: sale.GROUP_MIN, GROUP_RATE: sale.GROUP_RATE,
+    alerted: Boolean(alert),
+    shareUrl: `${req.protocol}://${req.get("host")}/etkinlik/${event.slug}`,
   });
 };
 
@@ -245,4 +301,49 @@ exports.buyVip = async (req, res) => {
   await User.update({ role: "vip", vipSince: new Date() }, { where: { id: req.user.id } });
   req.flash("success", "Tebrikler, artık VIP üyesiniz! VIP alanlar, ön satışlar ve VIP kuponlar sizi bekliyor.");
   res.redirect("/vip");
+};
+
+// Aylık etkinlik takvimi: /takvim?ay=2026-12
+exports.calendar = async (req, res) => {
+  const now = new Date();
+  const m = /^(d{4})-(d{2})$/.exec(str(req.query.ay, 7));
+  let year = m ? Number(m[1]) : now.getFullYear();
+  let month = m ? Number(m[2]) - 1 : now.getMonth();
+  if (month < 0 || month > 11 || year < 2000 || year > 2100) { year = now.getFullYear(); month = now.getMonth(); }
+
+  const first = new Date(year, month, 1);
+  const next = new Date(year, month + 1, 1);
+  const events = await Event.findAll({
+    where: { published: true, startsAt: { [Op.gte]: first, [Op.lt]: next } },
+    include: [Category],
+    order: [["startsAt", "ASC"]],
+  });
+
+  // Takvim hücreleri (hafta pazartesi başlar)
+  const cells = [];
+  const offset = (first.getDay() + 6) % 7;
+  for (let i = 0; i < offset; i++) cells.push(null);
+  const days = new Date(year, month + 1, 0).getDate();
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(year, month, d);
+    cells.push({
+      day: d,
+      isToday: date.toDateString() === now.toDateString(),
+      isPast: date < new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+      events: events.filter((e) => new Date(e.startsAt).getDate() === d),
+    });
+  }
+  while (cells.length % 7) cells.push(null);
+
+  const ym = (y, mo) => `${y}-${String(mo + 1).padStart(2, "0")}`;
+  res.render("site/calendar", {
+    title: "Etkinlik Takvimi",
+    cells,
+    events,
+    monthLabel: first.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }),
+    prev: ym(month === 0 ? year - 1 : year, (month + 11) % 12),
+    next: ym(month === 11 ? year + 1 : year, (month + 1) % 12),
+    current: ym(now.getFullYear(), now.getMonth()),
+    isCurrent: year === now.getFullYear() && month === now.getMonth(),
+  });
 };

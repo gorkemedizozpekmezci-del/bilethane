@@ -1,15 +1,24 @@
 // Kimlik doğrulama ve yetkilendirme
-const { User } = require("../model");
+const { User, Favorite, Notification } = require("../model");
 
 // Oturumdaki kullanıcıyı her istekte veritabanından yükler (rol değişiklikleri anında geçerli olur).
+// Ayrıca menü için okunmamış bildirim sayısını ve kartlardaki kalp ikonları için favori etkinlikleri yükler.
 async function loadUser(req, res, next) {
   req.user = null;
   res.locals.currentUser = null;
+  res.locals.favoriteIds = [];
+  res.locals.unreadCount = 0;
   if (req.session.userId) {
     const user = await User.findByPk(req.session.userId, { attributes: { exclude: ["passwordHash"] } });
     if (user) {
       req.user = user;
       res.locals.currentUser = user;
+      const [favs, unread] = await Promise.all([
+        Favorite.findAll({ where: { userId: user.id }, attributes: ["eventId"], raw: true }),
+        Notification.count({ where: { userId: user.id, readAt: null } }),
+      ]);
+      res.locals.favoriteIds = favs.map((f) => f.eventId);
+      res.locals.unreadCount = unread;
     } else {
       delete req.session.userId;
     }

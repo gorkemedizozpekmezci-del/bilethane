@@ -91,14 +91,15 @@
     </div>
     <div class="table-responsive">
       <table class="table mb-0">
-        <thead><tr><th>Ad</th><th>Açıklama</th><th style="width:110px">Fiyat (₺)</th><th style="width:120px">Kontenjan</th><th>Satılan</th><th>VIP'e özel</th><th style="width:80px">Sıra</th><th></th></tr></thead>
+        <thead><tr><th>Ad</th><th>Açıklama</th><th style="width:110px">Fiyat (₺)</th><th style="width:120px">Kontenjan</th><th style="width:150px">Koltuk düzeni<br><small class="fw-normal text-secondary">sıra × koltuk</small></th><th>Satılan</th><th>VIP'e özel</th><th style="width:80px">Sıra</th><th></th></tr></thead>
         <tbody>
           <% ticketTypes.forEach(tt => { %>
             <tr class="bh-tt-row <%= tt.vipOnly ? 'is-vip' : '' %>">
               <td><input form="tt<%= tt.id %>" class="form-control form-control-sm" name="name" value="<%= tt.name %>" required aria-label="Ad"></td>
               <td><input form="tt<%= tt.id %>" class="form-control form-control-sm" name="description" value="<%= tt.description %>" aria-label="Açıklama"></td>
               <td><input form="tt<%= tt.id %>" type="number" min="0" class="form-control form-control-sm" name="price" value="<%= tt.price %>" required aria-label="Fiyat"></td>
-              <td><input form="tt<%= tt.id %>" type="number" min="<%= Math.max(1, tt.sold) %>" class="form-control form-control-sm" name="capacity" value="<%= tt.capacity %>" required aria-label="Kontenjan"></td>
+              <td><input form="tt<%= tt.id %>" type="number" min="<%= Math.max(1, tt.sold) %>" class="form-control form-control-sm" name="capacity" value="<%= tt.capacity %>" required aria-label="Kontenjan" <%= tt.seatRows ? 'readonly' : '' %>></td>
+              <td><div class="d-flex gap-1 align-items-center"><input form="tt<%= tt.id %>" type="number" min="1" max="26" class="form-control form-control-sm" name="seatRows" value="<%= tt.seatRows || '' %>" placeholder="—" aria-label="Sıra sayısı" <%= tt.sold ? 'readonly' : '' %>>×<input form="tt<%= tt.id %>" type="number" min="1" max="40" class="form-control form-control-sm" name="seatCols" value="<%= tt.seatCols || '' %>" placeholder="—" aria-label="Sıradaki koltuk sayısı" <%= tt.sold ? 'readonly' : '' %>></div></td>
               <td class="small"><%= num(tt.sold) %></td>
               <td><div class="form-check"><input form="tt<%= tt.id %>" class="form-check-input" type="checkbox" name="vipOnly" <%= tt.vipOnly ? 'checked' : '' %> aria-label="VIP'e özel"></div></td>
               <td><input form="tt<%= tt.id %>" type="number" class="form-control form-control-sm" name="sortOrder" value="<%= tt.sortOrder %>" aria-label="Sıra"></td>
@@ -118,7 +119,8 @@
             <td><input form="ttNew" class="form-control form-control-sm" name="name" placeholder="ör. VIP Alan" required aria-label="Yeni bilet türü adı"></td>
             <td><input form="ttNew" class="form-control form-control-sm" name="description" placeholder="Kısa açıklama" aria-label="Açıklama"></td>
             <td><input form="ttNew" type="number" min="0" class="form-control form-control-sm" name="price" placeholder="0" required aria-label="Fiyat"></td>
-            <td><input form="ttNew" type="number" min="1" class="form-control form-control-sm" name="capacity" placeholder="5000" required aria-label="Kontenjan"></td>
+            <td><input form="ttNew" type="number" min="1" class="form-control form-control-sm" name="capacity" placeholder="5000" aria-label="Kontenjan"></td>
+            <td><div class="d-flex gap-1 align-items-center"><input form="ttNew" type="number" min="1" max="26" class="form-control form-control-sm" name="seatRows" placeholder="—" aria-label="Sıra sayısı">×<input form="ttNew" type="number" min="1" max="40" class="form-control form-control-sm" name="seatCols" placeholder="—" aria-label="Sıradaki koltuk sayısı"></div></td>
             <td></td>
             <td><div class="form-check"><input form="ttNew" class="form-check-input" type="checkbox" name="vipOnly" aria-label="VIP'e özel"></div></td>
             <td><input form="ttNew" type="number" class="form-control form-control-sm" name="sortOrder" value="<%= ticketTypes.length %>" aria-label="Sıra"></td>
@@ -133,7 +135,7 @@
       </table>
     </div>
     <div class="bh-panel-body small text-secondary border-top">
-      <i class="bi bi-info-circle"></i> "VIP'e özel" işaretli biletleri yalnızca VIP üyeler satın alabilir. Örneğin 20.000 kişilik konserde 15.000 Genel Alan + 5.000 VIP Alan tanımlayabilirsiniz. Satış yapılmış bir türün kontenjanı satılan sayının altına düşürülemez.
+      <i class="bi bi-info-circle"></i> "VIP'e özel" işaretli biletleri yalnızca VIP üyeler satın alabilir. Örneğin 20.000 kişilik konserde 15.000 Genel Alan + 5.000 VIP Alan tanımlayabilirsiniz. Satış yapılmış bir türün kontenjanı satılan sayının altına düşürülemez. <strong>Koltuk düzeni</strong> girilirse (ör. 10 × 12) o tür numaralı koltukla satılır ve kontenjan otomatik hesaplanır; kontenjan artırılırsa bekleme listesindekilere otomatik bilet ayrılır.
     </div>
   </div>
 <% } %>

@@ -56,9 +56,18 @@ router.get("/bilet-kontrol", admin.ticketCheck);
 router.post("/bilet-kontrol/:code/giris", admin.checkIn);
 router.post("/bilet-kontrol/:code/geri-al", admin.undoCheckIn);
 
+// Değerlendirmeler (silme işlemi site tarafındaki /degerlendirme/:id/sil ile yapılır)
+router.get("/degerlendirmeler", admin.reviews);
+
 // Kullanıcılar ve siparişler
 router.get("/kullanicilar", admin.users);
 router.post("/kullanicilar/:id/rol", admin.changeRole);
 router.get("/siparisler", admin.orders);
+router.get("/siparisler.csv", admin.ordersCsv);
+
+// Bülten aboneleri
+router.get("/bulten", admin.subscribers);
+router.get("/bulten.csv", admin.subscribersCsv);
+router.post("/bulten/:id/sil", admin.deleteSubscriber);
 
 module.exports = router;

@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<div class="bh-panel">
+  <div class="bh-panel-head"><strong><%= reviews.length %> değerlendirme</strong><span class="ms-auto small text-secondary">Uygunsuz yorumları buradan silebilirsiniz.</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Etkinlik</th><th>Üye</th><th>Puan</th><th>Yorum</th><th>Tarih</th><th></th></tr></thead>
+      <tbody>
+        <% reviews.forEach(r => { %>
+          <tr>
+            <td class="small"><a href="/etkinlik/<%= r.Event.slug %>#degerlendirmeler" target="_blank" rel="noopener"><%= r.Event.title %></a></td>
+            <td class="small"><%= r.User.name %><div class="text-secondary"><%= r.User.email %></div></td>
+            <td class="text-nowrap" style="color:#e0a526"><% for (let i = 1; i <= 5; i++) { %><i class="bi bi-star<%= r.rating >= i ? '-fill' : '' %>"></i><% } %></td>
+            <td class="small" style="max-width: 360px; white-space: pre-line"><%= r.comment || '—' %></td>
+            <td class="small text-nowrap"><%= dateShort(r.createdAt) %></td>
+            <td>
+              <form action="/degerlendirme/<%= r.id %>/sil" method="post" data-confirm="Değerlendirme silinsin mi?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-outline-danger" title="Sil" aria-label="Sil"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+        <% if (!reviews.length) { %><tr><td colspan="6" class="text-secondary small">Henüz değerlendirme yok.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partials/foot') %>

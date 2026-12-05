@@ -2,6 +2,7 @@
 const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
 const { User, Order, Ticket, Question } = require("../model");
+const sale = require("../helpers/sale");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,6 +19,8 @@ async function renderProfile(req, res, { infoErrors = [], passwordErrors = [], v
     infoErrors,
     passwordErrors,
     stats: { orderCount, ticketCount, spent: spent || 0, questionCount },
+    POINT_EVERY_TL: sale.POINT_EVERY_TL,
+    AUTO_VIP_SPEND: sale.AUTO_VIP_SPEND,
   });
 }
 

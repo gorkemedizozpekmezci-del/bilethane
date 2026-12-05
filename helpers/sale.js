@@ -9,6 +9,14 @@ const PER_EVENT_LIMIT = { user: 4, vip: 10 };
 const CANCEL_HOURS = 24;
 // VIP üyelik ücreti (simülasyon)
 const VIP_PRICE = 499;
+// Grup indirimi: tek siparişte bu kadar ve üzeri bilette yüzde indirim
+const GROUP_MIN = 4;
+const GROUP_RATE = 10;
+// Sadakat puanı: her POINT_EVERY_TL ₺ ödemeye 1 puan; 1 puan = 1 ₺; puanla en fazla tutarın yarısı ödenebilir
+const POINT_EVERY_TL = 20;
+const POINTS_MAX_RATIO = 0.5;
+// Toplam harcaması bu tutarı geçen normal üye otomatik olarak VIP olur
+const AUTO_VIP_SPEND = 10000;
 
 // Etkinliğin satış aşaması:
 // soon    -> satış henüz başlamadı
@@ -98,6 +106,6 @@ function limitText(role) {
 }
 
 module.exports = {
-  PER_EVENT_LIMIT, CANCEL_HOURS, VIP_PRICE,
+  PER_EVENT_LIMIT, CANCEL_HOURS, VIP_PRICE, GROUP_MIN, GROUP_RATE, POINT_EVERY_TL, POINTS_MAX_RATIO, AUTO_VIP_SPEND,
   eventPhase, purchaseBlock, minPrice, capacityInfo, userTicketsForEvent, makeCode, checkCoupon, limitText,
 };

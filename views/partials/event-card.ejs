@@ -1,14 +1,22 @@
 <%
+  // İsteğe bağlı parametreler: rank (en çok satan sırası), reason (öneri nedeni)
+  const _rank = typeof rank !== 'undefined' ? rank : null;
+  const _reason = typeof reason !== 'undefined' ? reason : null;
   const ph = eventPhase(event);
   const mp = minPrice(event.TicketTypes);
   const cap = capacityInfo(event.TicketTypes);
   const hasVip = event.TicketTypes.some(t => t.vipOnly);
+  const isFav = (locals.favoriteIds || []).includes(event.id);
 %>
 <div class="card bh-card h-100">
+  <div class="bh-card-media">
   <a href="/etkinlik/<%= event.slug %>" class="bh-card-img">
     <img src="<%= event.image || '/static/img/placeholder.svg' %>" alt="<%= event.title %>" loading="lazy">
     <span class="bh-cat-badge" style="--c: <%= event.Category.color %>"><i class="bi bi-<%= event.Category.icon %>"></i> <%= event.Category.name %></span>
-    <% if (cap.capacity && cap.left <= 0) { %>
+    <% if (_rank) { %><span class="bh-rank" aria-label="<%= _rank %>. sırada">#<%= _rank %></span><% } %>
+    <% if (ph === 'past') { %>
+      <span class="bh-phase-badge bh-phase-soon">Sona erdi</span>
+    <% } else if (cap.capacity && cap.left <= 0) { %>
       <span class="bh-phase-badge bh-phase-out">Tükendi</span>
     <% } else if (ph === 'presale') { %>
       <span class="bh-phase-badge bh-gold-bg"><i class="bi bi-gem"></i> VIP Ön Satış</span>
@@ -18,16 +26,31 @@
       <span class="bh-phase-badge bh-phase-low">Son biletler</span>
     <% } %>
   </a>
+  <% if (currentUser && currentUser.role !== 'admin') { %>
+    <form action="/favori/<%= event.id %>" method="post" class="bh-fav-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="bh-fav-btn <%= isFav ? 'is-fav' : '' %>" title="<%= isFav ? 'Favorilerden çıkar' : 'Favorilere ekle' %>" aria-label="<%= isFav ? 'Favorilerden çıkar' : 'Favorilere ekle' %>" aria-pressed="<%= isFav %>"><i class="bi bi-heart<%= isFav ? '-fill' : '' %>"></i></button>
+    </form>
+  <% } %>
+  </div>
   <div class="card-body">
+    <% if (_reason) { %><div class="bh-reco-reason"><i class="bi bi-stars"></i> <%= _reason %></div><% } %>
     <div class="small text-secondary mb-1"><i class="bi bi-calendar-event"></i> <%= dateLong(event.startsAt) %></div>
     <h5 class="card-title mb-1"><a href="/etkinlik/<%= event.slug %>" class="stretched-link"><%= event.title %></a></h5>
     <div class="small text-secondary"><i class="bi bi-geo-alt"></i> <%= event.venue %>, <%= event.city %></div>
   </div>
   <div class="card-footer d-flex justify-content-between align-items-end">
-    <div>
-      <div class="small text-secondary">başlayan fiyatlarla</div>
-      <div class="bh-price"><%= mp !== null ? money(mp) : '-' %></div>
-    </div>
-    <% if (hasVip) { %><span class="badge bh-vip-badge"><i class="bi bi-gem"></i> VIP alan</span><% } %>
+    <% if (ph === 'past') { %>
+      <div>
+        <div class="small text-secondary">değerlendirme</div>
+        <div class="bh-price"><% if (event.avgRating) { %><i class="bi bi-star-fill bh-star"></i> <%= event.avgRating.toFixed(1) %> <small class="text-secondary fs-6">(<%= event.reviewCount %>)</small><% } else { %>—<% } %></div>
+      </div>
+    <% } else { %>
+      <div>
+        <div class="small text-secondary">başlayan fiyatlarla</div>
+        <div class="bh-price"><%= mp !== null ? money(mp) : '-' %></div>
+      </div>
+      <% if (hasVip) { %><span class="badge bh-vip-badge"><i class="bi bi-gem"></i> VIP alan</span><% } %>
+    <% } %>
   </div>
 </div>

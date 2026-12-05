@@ -40,7 +40,9 @@
             <dl class="row mb-0">
               <dt class="col-sm-4">Etkinlik</dt><dd class="col-sm-8"><strong><%= ev.title %></strong><br><span class="small text-secondary"><%= dateLong(ev.startsAt) %> · <%= ev.venue %></span></dd>
               <dt class="col-sm-4">Bilet türü</dt><dd class="col-sm-8"><%= ticket.TicketType.name %> <% if (ticket.TicketType.vipOnly) { %><span class="badge bh-vip-badge">VIP</span><% } %></dd>
-              <dt class="col-sm-4">Bilet sahibi</dt><dd class="col-sm-8"><%= ticket.Order.User.name %> <span class="badge bh-role-<%= ticket.Order.User.role %>"><%= roleLabel(ticket.Order.User.role) %></span></dd>
+              <% if (ticket.seatLabel) { %><dt class="col-sm-4">Koltuk</dt><dd class="col-sm-8"><strong class="fs-5"><%= ticket.seatLabel %></strong></dd><% } %>
+              <% const owner = ticket.Holder || ticket.Order.User; %>
+              <dt class="col-sm-4">Bilet sahibi</dt><dd class="col-sm-8"><%= owner.name %> <span class="badge bh-role-<%= owner.role %>"><%= roleLabel(owner.role) %></span><% if (ticket.Holder) { %> <span class="small text-secondary">(<%= ticket.Order.User.name %> hediye etti)</span><% } %></dd>
               <dt class="col-sm-4">Sipariş / Bilet kodu</dt><dd class="col-sm-8"><code><%= ticket.Order.code %></code> / <code><%= ticket.code %></code></dd>
             </dl>
             <% if (!sameDay && state === 'valid') { %>

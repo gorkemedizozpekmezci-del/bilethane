@@ -26,7 +26,16 @@
             <li class="list-group-item d-flex justify-content-between"><span>Geçerli bilet</span><strong><%= stats.ticketCount %></strong></li>
             <li class="list-group-item d-flex justify-content-between"><span>Toplam harcama</span><strong><%= money(stats.spent) %></strong></li>
             <li class="list-group-item d-flex justify-content-between"><span>Sorduğunuz soru</span><strong><%= stats.questionCount %></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span><i class="bi bi-coin bh-text-vip"></i> Sadakat puanı</span><strong><%= num(currentUser.points) %></strong></li>
           </ul>
+          <div class="card-body small">
+            <div class="text-secondary mb-2">Her <%= POINT_EVERY_TL %> ₺ harcamaya 1 puan kazanırsınız. 1 puan = 1 ₺; ödeme sayfasında kullanabilirsiniz.</div>
+            <% if (currentUser.role === 'user') { const pct = Math.min(100, Math.round(stats.spent / AUTO_VIP_SPEND * 100)); %>
+              <div class="fw-semibold"><i class="bi bi-gem bh-text-vip"></i> Otomatik VIP'e <%= money(Math.max(0, AUTO_VIP_SPEND - stats.spent)) %> kaldı</div>
+              <div class="progress bh-progress mt-1" role="progressbar" aria-label="VIP ilerlemesi" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bh-gold-bg" style="width: <%= pct %>%"></div></div>
+              <div class="text-secondary mt-1">Toplam harcamanız <%= money(AUTO_VIP_SPEND) %> tutarını geçince VIP olursunuz.</div>
+            <% } %>
+          </div>
           <div class="card-body d-grid gap-2">
             <a href="/biletlerim" class="btn btn-bh"><i class="bi bi-ticket-detailed"></i> Biletlerim</a>
             <% if (currentUser.role === 'user') { %><a href="/vip" class="btn btn-bh-outline"><i class="bi bi-gem"></i> VIP Ol</a><% } %>

@@ -37,4 +37,56 @@
       });
     });
   }
+
+  // Bağlantı kopyalama: <button data-copy="https://...">
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const label = btn.querySelector("span");
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        if (label) { const old = label.textContent; label.textContent = "Kopyalandı!"; setTimeout(() => { label.textContent = old; }, 1800); }
+      } catch {
+        window.prompt("Bağlantıyı kopyalayın:", btn.dataset.copy);
+      }
+    });
+  });
+
+  // Koyu / açık tema düğmesi (tercih tarayıcıda saklanır)
+  const root = document.documentElement;
+  const syncIcon = () => {
+    document.querySelectorAll("[data-theme-toggle] i").forEach((i) => {
+      i.className = root.dataset.theme === "dark" ? "bi bi-sun" : "bi bi-moon-stars";
+    });
+  };
+  syncIcon();
+  document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dark = root.dataset.theme !== "dark";
+      if (dark) { root.dataset.theme = "dark"; root.dataset.bsTheme = "dark"; } else { delete root.dataset.theme; delete root.dataset.bsTheme; }
+      try { localStorage.setItem("bh-theme", dark ? "dark" : "light"); } catch (e) { /* yok say */ }
+      syncIcon();
+    });
+  });
+
+  // Koltuk seçimi: seçilen koltuk sayısını ve tutarı göster, limiti aşmayı engelle
+  const seatForm = document.querySelector("[data-seat-form]");
+  if (seatForm) {
+    const max = Number(seatForm.dataset.max);
+    const price = Number(seatForm.dataset.price);
+    const out = seatForm.querySelector("[data-seat-summary]");
+    const submit = seatForm.querySelector("button[type=submit]");
+    const fmt = new Intl.NumberFormat("tr-TR");
+    const update = () => {
+      const picked = [...seatForm.querySelectorAll("input[name^=seats]:checked")];
+      out.textContent = picked.length
+        ? `${picked.length} koltuk: ${picked.map((i) => i.value).join(", ")} · ${fmt.format(picked.length * price)} ₺`
+        : "Henüz koltuk seçmediniz.";
+      submit.disabled = picked.length === 0;
+      seatForm.querySelectorAll("input[name^=seats]:not(:checked)").forEach((i) => {
+        if (!i.dataset.taken) i.disabled = picked.length >= max;
+      });
+    };
+    seatForm.addEventListener("change", update);
+    update();
+  }
 })();

@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<%
+  const ICONS = { sale: 'alarm', reminder: 'calendar-check', answer: 'chat-square-text', gift: 'gift', waitlist: 'hourglass-split', vip: 'gem', points: 'coin', order: 'ticket-perforated', info: 'info-circle' };
+%>
+<section class="bh-page-head bh-perforated">
+  <div class="container py-4 d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+      <h1 class="h2 mb-1"><i class="bi bi-bell-fill"></i> Bildirimler</h1>
+      <p class="text-secondary mb-0">Satış başlangıçları, etkinlik hatırlatmaları, hediye biletler ve cevaplanan sorularınız</p>
+    </div>
+    <% if (unreadCount) { %>
+      <form action="/bildirimler/okundu" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-bh-outline"><i class="bi bi-check2-all"></i> Tümünü okundu say</button>
+      </form>
+    <% } %>
+  </div>
+</section>
+<section class="container mt-4">
+  <% if (!items.length) { %>
+    <div class="text-center py-5 text-secondary"><i class="bi bi-bell-slash display-4"></i><p class="mt-3">Henüz bildiriminiz yok.</p></div>
+  <% } %>
+  <div class="bh-notif-list">
+    <% items.forEach(n => { %>
+      <a href="/bildirimler/<%= n.id %>" class="bh-notif <%= n.readAt ? '' : 'is-unread' %>">
+        <span class="bh-notif-icon"><i class="bi bi-<%= ICONS[n.type] || ICONS.info %>"></i></span>
+        <span class="flex-grow-1">
+          <strong><%= n.title %></strong>
+          <% if (n.body) { %><span class="d-block small text-secondary"><%= n.body %></span><% } %>
+        </span>
+        <span class="small text-secondary text-nowrap"><%= dateTime(n.createdAt) %></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/foot') %>
