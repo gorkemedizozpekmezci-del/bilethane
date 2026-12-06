@@ -155,7 +155,14 @@ test("açık yönlendirme: giriş sonrası yalnızca site içi adreslere dönül
   assert.equal((await c.login(...h.ACCOUNTS.user)).location, "/favorilerim");
 });
 
-test("dosya yükleme: resim dışı dosyalar (HTML/SVG) reddedilir", async () => {
+test("dosya yükleme: resim dışı dosyalar (HTML/SVG) reddedilir ve kaydedilmez", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { GalleryImage } = h.models();
+  const uploads = path.join(h.ROOT, "public", "uploads");
+  const filesNow = () => fs.readdirSync(uploads).filter((f) => f !== "seed").length;
+  const rowsBefore = await GalleryImage.count();
+  const filesBefore = filesNow();
   const a = await h.loggedIn("admin");
   const t = await a.token("/admin/galeri");
   const cookie = Object.entries(a.jar).map(([k, v]) => `${k}=${v}`).join("; ");
@@ -164,9 +171,14 @@ test("dosya yükleme: resim dışı dosyalar (HTML/SVG) reddedilir", async () =>
     const body = `--${boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nx\r\n--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n<script>alert(1)</script>\r\n--${boundary}--\r\n`;
     const res = await fetch(`${h.BASE}/admin/galeri?_csrf=${t}`, { method: "POST", headers: { Cookie: cookie, "Content-Type": `multipart/form-data; boundary=${boundary}` }, body, redirect: "manual" });
     assert.equal(res.status, 302);
+    // Yanıtı sonuna kadar oku: sunucu oturumu (uyarı mesajını) yanıt bitmeden kaydeder.
+    // Okumadan bir sonraki sayfayı istemek, tarayıcının yapmadığı bir zamanlama yarışı yaratır.
+    await res.arrayBuffer();
     const after = await a.req("/admin/galeri");
     assert.match(after.text, /Yalnızca JPG, PNG, WEBP veya GIF/, name);
   }
+  assert.equal(await GalleryImage.count(), rowsBefore, "veritabanına galeri kaydı eklenmedi");
+  assert.equal(filesNow(), filesBefore, "diske dosya yazılmadı");
 });
 
 test("fiyat ve adet manipülasyonu: tutarı sunucu hesaplar, geçersiz adetler reddedilir", async () => {

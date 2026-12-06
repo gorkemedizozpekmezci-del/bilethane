@@ -107,6 +107,7 @@ test("yönetici: panel sayfaları, etkinlik ve bilet türü ekleme, soru cevapla
   const cookie = Object.entries(a.jar).map(([k, v]) => `${k}=${v}`).join("; ");
   let res = await fetch(`${h.BASE}/admin/etkinlikler?_csrf=${t}`, { method: "POST", headers: { Cookie: cookie, "Content-Type": `multipart/form-data; boundary=${boundary}` }, body, redirect: "manual" });
   assert.equal(res.status, 302);
+  await res.arrayBuffer(); // yanıt bitmeden (oturum kaydedilmeden) sonraki isteğe geçme
   const newId = res.headers.get("location").match(/(\d+)/)[1];
   let r = await a.post(`/admin/etkinlikler/${newId}/bilet-turleri`, { name: "VIP Alan", price: "1000", capacity: "50", vipOnly: "on" }, `/admin/etkinlikler/${newId}/duzenle`);
   assert.match(r.text, /bilet türü eklendi/);
