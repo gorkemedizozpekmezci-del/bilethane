@@ -20,7 +20,6 @@ function startSession(req, user) {
       if (err) return reject(err);
       forget(oldId);
       req.session.userId = user.id;
-      req.session.counted = true; // aynı ziyaretçiyi tekrar sayma
       resolve(returnTo);
     });
   });
@@ -92,7 +91,6 @@ exports.logout = (req, res, next) => {
   req.session.regenerate((err) => {
     if (err) return next(err);
     forget(oldId);
-    req.session.counted = true;
     req.flash("info", "Çıkış yaptınız.");
     res.redirect("/");
   });

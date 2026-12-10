@@ -17,6 +17,8 @@ const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.disable("x-powered-by");
+// Site bir ters vekil sunucunun (proxy) arkasında yayınlanırsa gerçek ziyaretçi IP'si için TRUST_PROXY ayarlanır
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 app.use(require("./middleware/security").securityHeaders); // güvenlik başlıkları
 
 // Statik dosyalar (CSS, JS, resimler ve node_modules içindeki Bootstrap vb.)

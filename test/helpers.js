@@ -10,7 +10,9 @@ const PORT = Number(process.env.TEST_PORT) || 3100;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 function testEnv() {
-  const env = { ...process.env, PORT: String(PORT), NODE_ENV: "test" };
+  // TRUST_PROXY: testlerde farklı ziyaretçi IP'lerini X-Forwarded-For başlığıyla taklit edebilmek için
+  // VISIT_WINDOW_MS: "aynı IP 24 saatte bir sayılır" kuralını 24 saat beklemeden test etmek için (3 saniye)
+  const env = { ...process.env, PORT: String(PORT), NODE_ENV: "test", TRUST_PROXY: "1", VISIT_WINDOW_MS: "3000" };
   if (process.env.TEST_DB === "mysql") {
     env.DB_DIALECT = "mysql";
     env.DB_NAME = process.env.TEST_DB_NAME || "bilethane_test";

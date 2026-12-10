@@ -34,17 +34,73 @@ test("Kriter: Site Map (HTML ve XML)", async () => {
   assert.match(xml.headers.get("content-type"), /xml/);
   assert.match(xml.text, /<urlset/);
   assert.match(xml.text, /\/etkinlik\/yildizlar-altinda-buyuk-konser/);
+  for (const p of ["/takvim", "/etkinlikler?gecmis=1", "/etkinlik/yaz-sonu-konseri"]) {
+    assert.ok(html.includes(`href="${p}"`), `HTML site haritasında ${p}`);
+  }
+  assert.match(xml.text, /\/takvim</);
+  assert.match(xml.text, /\/etkinlikler\?gecmis=1</, "XML'de & ve ? doğru kaçışlanmalı");
+  const u = await h.loggedIn("user");
+  const memberMap = (await u.req("/site-haritasi")).text;
+  for (const p of ["/biletlerim", "/favorilerim", "/bildirimler", "/profil"]) assert.ok(memberMap.includes(`href="${p}"`), `üye haritasında ${p}`);
 });
 
-test("Kriter: ziyaretçi sayacı her yeni oturumda artar, online sayısı gösterilir", async () => {
-  const count = async (c) => Number((await c.req("/")).text.match(/<strong>([\d.]+)<\/strong><span>Toplam ziyaretçi/)[1].replace(/\./g, ""));
+test("Kriter: ziyaretçi sayacı — aynı IP 24 saatte bir kez sayılır (F5, yeni oturum, çerez silme artırmaz)", async () => {
+  const total = (html) => Number(html.match(/<strong>([\d.]+)<\/strong><span>Toplam ziyaretçi/)[1].replace(/\./g, ""));
+  const today = (html) => Number(html.match(/bugün ([\d.]+)<\/span>/)[1].replace(/\./g, ""));
+  const ip = (n) => ({ "X-Forwarded-For": `10.0.0.${n}` });
   const a = h.client();
-  const first = await count(a);
-  const again = await count(a);
-  assert.equal(again, first, "aynı oturum tekrar sayılmamalı");
-  const b = h.client();
-  assert.equal(await count(b), first + 1, "yeni oturum bir kez sayılmalı");
-  assert.match((await b.req("/")).text, /Şu an çevrimiçi/);
+  let r = await a.req("/", { headers: ip(1) }); // ilk ziyaret: sayılır
+  const t0 = total(r.text);
+  const d0 = today(r.text);
+  for (let i = 0; i < 3; i++) {
+    r = await a.req("/", { headers: ip(1) }); // F5
+    assert.equal(total(r.text), t0, "sayfayı yenilemek sayıyı artırmamalı");
+  }
+  r = await a.req("/etkinlikler", { headers: ip(1) });
+  assert.equal(total(r.text), t0, "başka sayfaya geçmek sayıyı artırmamalı");
+  const b = h.client(); // yeni tarayıcı / çerezleri silinmiş, aynı IP
+  r = await b.req("/", { headers: ip(1) });
+  assert.equal(total(r.text), t0, "aynı IP'den yeni oturum sayıyı artırmamalı");
+  await fetch(`${h.BASE}/api/etkinlikler`, { headers: ip(2) }); // API isteği ziyaret sayılmaz
+  r = await b.req("/", { headers: ip(2) }); // farklı IP: sayılır
+  assert.equal(total(r.text), t0 + 1, "farklı IP bir kez sayılmalı");
+  assert.equal(today(r.text), d0 + 1, "günlük sayı da artmalı");
+  // Test ortamında 24 saatlik pencere 3 saniyeye kısaltıldı: süre dolunca aynı IP tekrar sayılır
+  await new Promise((res) => setTimeout(res, 3300));
+  r = await a.req("/", { headers: ip(1) });
+  assert.equal(total(r.text), t0 + 2, "süre dolunca aynı IP yeniden sayılmalı");
+  const { Visitor } = h.models();
+  const rows = await Visitor.findAll({ raw: true });
+  assert.ok(rows.length > 0 && rows.every((v) => /^[a-f0-9]{64}$/.test(v.ipHash)), "IP'ler açık değil, SHA-256 özeti olarak saklanmalı");
+  assert.ok(!JSON.stringify(rows).includes("10.0.0."), "veritabanında açık IP adresi olmamalı");
+});
+
+test("Kriter: ziyaretçi sayacı kuralı — 24 saat dolmadan sayılmaz, dolunca sayılır", () => {
+  const { shouldCount } = require("../middleware/counters");
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  assert.equal(shouldCount(null, now, DAY), true, "ilk ziyaret");
+  assert.equal(shouldCount(new Date(now - 60 * 1000), now, DAY), false, "1 dakika önce");
+  assert.equal(shouldCount(new Date(now - 23 * 3600 * 1000), now, DAY), false, "23 saat önce");
+  assert.equal(shouldCount(new Date(now - DAY), now, DAY), true, "tam 24 saat sonra");
+  assert.equal(shouldCount(new Date(now - 2 * DAY), now, DAY), true, "2 gün sonra");
+});
+
+test("Kriter: online kullanıcı sayısı — yenilemek ve çerezsiz istekler sayıyı şişirmez", async () => {
+  const online = (html) => Number(html.match(/<strong>([\d.]+)<\/strong>\s*<span>Şu an çevrimiçi/)[1]);
+  const c = h.client();
+  let r = await c.req("/", { headers: { "X-Forwarded-For": "10.0.1.1" } });
+  const n0 = online(r.text);
+  for (let i = 0; i < 3; i++) {
+    r = await c.req("/", { headers: { "X-Forwarded-For": "10.0.1.1" } });
+    assert.equal(online(r.text), n0, "F5 online sayısını artırmamalı");
+  }
+  for (let i = 0; i < 4; i++) await fetch(h.BASE + "/", { headers: { "X-Forwarded-For": "10.0.1.9" } }); // çerez saklamayan istemci
+  r = await c.req("/", { headers: { "X-Forwarded-For": "10.0.1.1" } });
+  assert.equal(online(r.text), n0 + 1, "çerezsiz istemci bir kişi sayılmalı");
+  const u = await h.loggedIn("user");
+  r = await u.req("/");
+  assert.match(r.text, /Şu an çevrimiçi \(\d+ üye, \d+ misafir\)/);
 });
 
 test("Kriter: duyuru-haber modülü (liste, detay, duyuru/haber ayrımı)", async () => {

@@ -12,12 +12,23 @@
       <ul>
         <li><a href="/">Ana Sayfa</a></li>
         <li><a href="/etkinlikler">Tüm Etkinlikler</a></li>
+        <li><a href="/takvim">Etkinlik Takvimi</a></li>
+        <li><a href="/etkinlikler?gecmis=1">Geçmiş Etkinlikler ve Değerlendirmeler</a></li>
         <li><a href="/haberler">Duyurular &amp; Haberler</a></li>
         <li><a href="/galeri">Galeri</a></li>
         <li><a href="/soru-cevap">Soru-Cevap</a></li>
         <li><a href="/vip">VIP Üyelik</a></li>
+        <li><a href="/site-haritasi">Site Haritası</a> · <a href="/sitemap.xml">XML</a></li>
+      </ul>
+      <h2 class="h6 text-uppercase text-secondary mt-4">Hesap</h2>
+      <ul>
         <% if (currentUser) { %>
+          <% if (currentUser.role === 'admin') { %><li><a href="/admin">Yönetim Paneli</a></li><% } else { %>
           <li><a href="/biletlerim">Biletlerim</a></li>
+          <li><a href="/favorilerim">Favorilerim</a></li>
+          <% } %>
+          <li><a href="/bildirimler">Bildirimler</a></li>
+          <li><a href="/profil">Profilim</a></li>
         <% } else { %>
           <li><a href="/giris">Giriş Yap</a></li>
           <li><a href="/kayit">Üye Ol</a></li>
@@ -35,6 +46,12 @@
       <ul>
         <% events.forEach(e => { %><li><a href="/etkinlik/<%= e.slug %>"><%= e.title %></a> <small class="text-secondary">(<%= e.Category.name %>)</small></li><% }) %>
       </ul>
+      <% if (pastEvents.length) { %>
+        <h2 class="h6 text-uppercase text-secondary mt-4">Geçmiş etkinlikler</h2>
+        <ul>
+          <% pastEvents.forEach(e => { %><li><a href="/etkinlik/<%= e.slug %>"><%= e.title %></a> <small class="text-secondary">(<%= e.Category.name %>)</small></li><% }) %>
+        </ul>
+      <% } %>
     </div>
     <div class="col-md-6 col-lg-3">
       <h2 class="h6 text-uppercase text-secondary">Duyurular</h2>

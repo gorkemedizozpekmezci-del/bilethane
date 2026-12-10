@@ -163,9 +163,9 @@ Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekm
 
 | Kriter | Nerede? |
 |---|---|
-| **Site Map** | `/site-haritasi` (HTML) ve `/sitemap.xml` (arama motorları için) – `controller/site.js` |
-| **Ziyaretçi Sayacı** | Her yeni oturum bir kez sayılır, toplam değer veritabanındaki `Counters` tablosunda – `middleware/counters.js` (altbilgide ve panelde görünür) |
-| **Online Kullanıcı Sayısı** | Son 5 dakikada istek yapan oturumlar; üye/misafir ayrımıyla – `middleware/counters.js` |
+| **Site Map** | `/site-haritasi` (HTML: sayfalar, kategoriler, yaklaşan ve geçmiş etkinlikler, duyurular, üye sayfaları) ve `/sitemap.xml` (arama motorları için) – `controller/site.js` |
+| **Ziyaretçi Sayacı** | **IP tabanlı:** aynı IP adresi 24 saatte yalnızca bir kez sayılır; sayfayı yenilemek (F5), başka sayfaya geçmek, yeni tarayıcı açmak veya çerez silmek sayıyı artırmaz, 24 saat sonra tekrar gelince sayılır. IP'ler açık değil SHA-256 özeti olarak saklanır (`Visitors` tablosu); toplam `Counters`, günlük sayılar `VisitDays` tablosunda. Altbilgide toplam ve bugünkü sayı, panelde 14 günlük grafik – `middleware/counters.js` |
+| **Online Kullanıcı Sayısı** | Son 5 dakikada siteye istek yapan ziyaretçiler (üye/misafir ayrımıyla). Çerezli ziyaretçi oturumuyla, çerez saklamayan istemci IP'siyle tanınır; sayfa yenilemek sayıyı şişirmez – `middleware/counters.js` |
 | **Duyuru-Haber Modülü** | `/haberler`, `/haber/:slug`; panelden ekle/düzenle/sil, görsel yükleme, etkinlikle ilişkilendirme, duyuru/haber ayrımı |
 | **Resim Galerisi** | `/galeri` (etkinliğe göre filtre, büyütme); panelden yükleme/silme – `middleware/upload.js` (multer, tür ve boyut kontrolü) |
 | **Admin Panel ve Kullanıcı Yetkilendirmesi** | `/admin`; roller: user / vip / admin – `middleware/auth.js` (`requireLogin`, `requireRole`), bcrypt ile şifre, oturum sabitleme koruması |

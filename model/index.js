@@ -126,6 +126,19 @@ const Counter = sequelize.define("Counter", {
   value: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
 }, { timestamps: false });
 
+// Ziyaretçi: aynı IP adresi 24 saatte bir kez sayılır.
+// Kişisel veriyi korumak için IP'nin kendisi değil, tek yönlü özeti (SHA-256) saklanır.
+const Visitor = sequelize.define("Visitor", {
+  ipHash: { type: DataTypes.STRING(64), primaryKey: true },
+  lastCountedAt: { type: DataTypes.DATE, allowNull: false }, // en son sayıldığı an
+}, { timestamps: false });
+
+// Günlük ziyaretçi sayısı (yönetim panelindeki grafik ve "bugün" sayısı için)
+const VisitDay = sequelize.define("VisitDay", {
+  day: { type: DataTypes.STRING(10), primaryKey: true }, // "2026-12-10"
+  count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+}, { timestamps: false });
+
 // Favori etkinlikler
 const Favorite = sequelize.define("Favorite", {}, { indexes: [{ unique: true, fields: ["userId", "eventId"] }] });
 
@@ -229,5 +242,5 @@ slugHook(News, "title");
 
 module.exports = {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question, Counter,
-  Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry,
+  Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry, Visitor, VisitDay,
 };

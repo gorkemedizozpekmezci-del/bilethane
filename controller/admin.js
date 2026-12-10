@@ -4,7 +4,7 @@ const {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question,
 } = require("../model");
 const { publicUrl, removeUpload } = require("../middleware/upload");
-const { onlineStats } = require("../middleware/counters");
+const { onlineStats, dayKey } = require("../middleware/counters");
 const { Counter } = require("../model");
 const { notify } = require("../helpers/notify");
 const waitlist = require("../helpers/waitlist");
@@ -49,6 +49,10 @@ exports.dashboard = async (req, res) => {
   });
 
   // Son 14 gün satılan bilet
+  // Son 14 günün ziyaretçi sayıları: { "2026-12-10": 12, ... }
+  const { VisitDay } = require("../model");
+  const visitDays = Object.fromEntries((await VisitDay.findAll({ raw: true })).map((v) => [v.day, v.count]));
+
   const days = [];
   for (let i = 13; i >= 0; i--) {
     const d = new Date(now);
@@ -65,7 +69,7 @@ exports.dashboard = async (req, res) => {
   res.render("admin/dashboard", {
     title: "Genel Bakış",
     menu: "dashboard",
-    stats: { revenue: revenue || 0, ticketsSold, pendingQuestions, visitors: visitors ? visitors.value : 0, online: onlineStats() },
+    stats: { revenue: revenue || 0, ticketsSold, pendingQuestions, visitors: visitors ? visitors.value : 0, todayVisitors: visitDays[dayKey()] || 0, online: onlineStats() },
     roles,
     recentOrders,
     upcoming,
@@ -75,6 +79,7 @@ exports.dashboard = async (req, res) => {
       categoryColors: Object.values(byCategory).map((c) => c.color),
       dayLabels: days.map((d) => d.label),
       dayTickets: days.map((d) => d.tickets),
+      dayVisitors: days.map((d) => visitDays[dayKey(d.date)] || 0),
     },
   });
 };

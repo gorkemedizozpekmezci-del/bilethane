@@ -15,7 +15,7 @@
   <div class="col-sm-6 col-xl-3">
     <div class="bh-kpi d-flex gap-3 align-items-center">
       <div class="bh-kpi-icon" style="background:#3f5c9a"><i class="bi bi-eye"></i></div>
-      <div><div class="bh-kpi-value"><%= num(stats.visitors) %></div><div class="bh-kpi-label">Toplam ziyaretçi · <%= stats.online.total %> çevrimiçi</div></div>
+      <div><div class="bh-kpi-value"><%= num(stats.visitors) %></div><div class="bh-kpi-label">Toplam ziyaretçi · bugün <%= num(stats.todayVisitors) %> · <%= stats.online.total %> çevrimiçi</div></div>
     </div>
   </div>
   <div class="col-sm-6 col-xl-3">
@@ -29,7 +29,7 @@
 <div class="row g-3 mt-1">
   <div class="col-xl-8">
     <div class="bh-panel h-100">
-      <div class="bh-panel-head"><i class="bi bi-graph-up"></i> <strong>Son 14 günde satılan biletler</strong></div>
+      <div class="bh-panel-head"><i class="bi bi-graph-up"></i> <strong>Son 14 gün: satılan bilet ve ziyaretçi</strong><span class="ms-auto small text-secondary">Ziyaretçi: aynı IP 24 saatte bir sayılır</span></div>
       <div class="bh-panel-body"><canvas id="salesChart" height="110" aria-label="Son 14 günde satılan bilet grafiği" role="img"></canvas></div>
     </div>
   </div>
@@ -107,8 +107,21 @@
     const data = JSON.parse(document.getElementById("chartData").textContent);
     new Chart(document.getElementById("salesChart"), {
       type: "bar",
-      data: { labels: data.dayLabels, datasets: [{ label: "Satılan bilet", data: data.dayTickets, backgroundColor: "#cf4520", borderRadius: 4 }] },
-      options: { animation: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+      data: {
+        labels: data.dayLabels,
+        datasets: [
+          { type: "bar", label: "Satılan bilet", data: data.dayTickets, backgroundColor: "#cf4520", borderRadius: 4, yAxisID: "y" },
+          { type: "line", label: "Ziyaretçi", data: data.dayVisitors, borderColor: "#1b2a4e", backgroundColor: "#1b2a4e", tension: 0.3, yAxisID: "y1" },
+        ],
+      },
+      options: {
+        animation: false,
+        plugins: { legend: { position: "bottom" } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Bilet" } },
+          y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: "Ziyaretçi" } },
+        },
+      },
     });
     new Chart(document.getElementById("categoryChart"), {
       type: "doughnut",

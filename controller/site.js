@@ -256,12 +256,13 @@ exports.askQuestion = async (req, res) => {
 };
 
 exports.sitemap = async (req, res) => {
-  const [categories, events, news] = await Promise.all([
+  const [categories, events, pastEvents, news] = await Promise.all([
     Category.findAll({ order: [["sortOrder", "ASC"]] }),
     Event.findAll({ where: upcoming(), include: [Category], order: [["startsAt", "ASC"]] }),
+    Event.findAll({ where: { published: true, startsAt: { [Op.lte]: new Date() } }, include: [Category], order: [["startsAt", "DESC"]] }),
     News.findAll({ order: [["publishedAt", "DESC"]] }),
   ]);
-  res.render("site/sitemap", { title: "Site Haritası", categories, events, news });
+  res.render("site/sitemap", { title: "Site Haritası", categories, events, pastEvents, news });
 };
 
 // Arama motorları için XML site haritası
@@ -269,17 +270,17 @@ exports.sitemapXml = async (req, res) => {
   const base = `${req.protocol}://${req.get("host")}`;
   const [categories, events, news] = await Promise.all([
     Category.findAll(),
-    Event.findAll({ where: upcoming() }),
+    Event.findAll({ where: { published: true } }), // yaklaşan ve geçmiş (değerlendirmeleriyle)
     News.findAll(),
   ]);
   const urls = [
-    "/", "/etkinlikler", "/haberler", "/galeri", "/soru-cevap", "/vip", "/site-haritasi",
+    "/", "/etkinlikler", "/etkinlikler?gecmis=1", "/takvim", "/haberler", "/galeri", "/soru-cevap", "/vip", "/site-haritasi", "/giris", "/kayit",
     ...categories.map((c) => `/kategori/${c.slug}`),
     ...events.map((e) => `/etkinlik/${e.slug}`),
     ...news.map((n) => `/haber/${n.slug}`),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `  <url><loc>${base}${u}</loc></url>`)
+    .map((u) => `  <url><loc>${base}${u.replace(/&/g, "&amp;")}</loc></url>`)
     .join("\n")}\n</urlset>\n`;
   res.type("application/xml").send(xml);
 };
