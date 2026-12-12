@@ -24,7 +24,10 @@ function toInputDate(d) {
   return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`;
 }
 
-const ROLE_LABELS = { guest: "Misafir", user: "Üye", vip: "VIP Üye", admin: "Yönetici" };
+const ROLE_LABELS = { guest: "Misafir", user: "Üye", vip: "VIP Üye", editor: "Editör", admin: "Yönetici" };
+// Yönetim paneline girebilen roller
+const STAFF_ROLES = ["admin", "editor"];
+const isStaff = (user) => Boolean(user && STAFF_ROLES.includes(user.role));
 const roleLabel = (role) => ROLE_LABELS[role] || role;
 
-module.exports = { money, num, dateLong, dateShort, dateTime, iso, toInputDate, roleLabel, ROLE_LABELS };
+module.exports = { money, num, dateLong, dateShort, dateTime, iso, toInputDate, roleLabel, ROLE_LABELS, STAFF_ROLES, isStaff };

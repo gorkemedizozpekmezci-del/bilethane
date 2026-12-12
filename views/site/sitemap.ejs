@@ -23,7 +23,7 @@
       <h2 class="h6 text-uppercase text-secondary mt-4">Hesap</h2>
       <ul>
         <% if (currentUser) { %>
-          <% if (currentUser.role === 'admin') { %><li><a href="/admin">Yönetim Paneli</a></li><% } else { %>
+          <% if (isStaff(currentUser)) { %><li><a href="/admin">Yönetim Paneli</a></li><% } else { %>
           <li><a href="/biletlerim">Biletlerim</a></li>
           <li><a href="/favorilerim">Favorilerim</a></li>
           <% } %>

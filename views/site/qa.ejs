@@ -18,7 +18,14 @@
             <div id="q<%= q.id %>" class="accordion-collapse collapse <%= i ? '' : 'show' %>" data-bs-parent="#generalQa">
               <div class="accordion-body">
                 <div class="bh-prose"><%= q.answer %></div>
-                <div class="small text-secondary mt-2">Soran: <%= q.User ? q.User.name : 'Üye' %> · Cevap: <%= dateShort(q.answeredAt) %></div>
+                <div class="small text-secondary mt-2">Soran: <%= q.User ? q.User.name : 'Üye' %> · Cevap: <%= dateShort(q.answeredAt) %>
+                <% if (currentUser && currentUser.id === q.userId) { %>
+                  <form action="/soru/<%= q.id %>/sil" method="post" class="d-inline ms-2" data-confirm="Sorunuz silinsin mi?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-link btn-sm text-danger p-0 align-baseline"><i class="bi bi-trash"></i> Sil</button>
+                  </form>
+                <% } %>
+                </div>
               </div>
             </div>
           </div>
@@ -33,6 +40,12 @@
             <div class="small mb-1"><a href="/etkinlik/<%= q.Event.slug %>#sorular"><i class="bi bi-calendar-event"></i> <%= q.Event.title %></a></div>
             <div class="bh-qa-q"><i class="bi bi-question-circle"></i> <span><%= q.body %></span></div>
             <div class="bh-qa-a"><i class="bi bi-reply-fill"></i> <span><%= q.answer %></span></div>
+            <% if (currentUser && currentUser.id === q.userId) { %>
+                  <form action="/soru/<%= q.id %>/sil" method="post" class="d-inline small" data-confirm="Sorunuz silinsin mi?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-link btn-sm text-danger p-0 align-baseline"><i class="bi bi-trash"></i> Sil</button>
+                  </form>
+                <% } %>
           </div>
         <% }) %>
       <% } %>
@@ -62,6 +75,12 @@
                 <li class="mb-2">
                   <span class="badge text-bg-secondary">Bekliyor</span> <%= q.body %>
                   <% if (q.Event) { %><br><a href="/etkinlik/<%= q.Event.slug %>" class="text-secondary"><%= q.Event.title %></a><% } %>
+                  <br><% if (currentUser && currentUser.id === q.userId) { %>
+                  <form action="/soru/<%= q.id %>/sil" method="post" class="d-inline" data-confirm="Sorunuz silinsin mi?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-link btn-sm text-danger p-0 align-baseline"><i class="bi bi-trash"></i> Sil</button>
+                  </form>
+                <% } %>
                 </li>
               <% }) %>
             </ul>

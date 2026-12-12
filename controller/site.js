@@ -10,13 +10,17 @@ const reco = require("../helpers/recommend");
 const { ratingsFor, hasTicketFor } = require("./member");
 
 const upcoming = () => ({ published: true, startsAt: { [Op.gt]: new Date() } });
+// Yayın tarihi gelmiş duyurular (ileri tarihli duyurular o güne kadar ziyaretçilere gösterilmez)
+const publishedNews = () => ({ publishedAt: { [Op.lte]: new Date() } });
+const NEWS_PER_PAGE = 9;
+const { isStaff } = require("../helpers/format");
 const str = (v, max = 100) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 exports.home = async (req, res) => {
   const [featured, upcomingEvents, news, categories, eventCount, cityRows, tickets] = await Promise.all([
     Event.findAll({ where: { ...upcoming(), featured: true }, include: [Category, TicketType], order: [["startsAt", "ASC"]], limit: 3 }),
     Event.findAll({ where: upcoming(), include: [Category, TicketType], order: [["startsAt", "ASC"]], limit: 8 }),
-    News.findAll({ order: [["publishedAt", "DESC"]], limit: 3 }),
+    News.findAll({ where: publishedNews(), order: [["publishedAt", "DESC"]], limit: 3 }),
     Category.findAll({
       order: [["sortOrder", "ASC"]],
       include: [{ model: Event, attributes: ["id"], where: upcoming(), required: false }],
@@ -29,7 +33,7 @@ exports.home = async (req, res) => {
   // En çok satanlar herkese; kişiye özel öneriler yalnızca üye ve VIP'lere
   const [topSellers, recommended] = await Promise.all([
     reco.bestsellers({ days: 7, limit: 4 }),
-    req.user && req.user.role !== "admin" ? reco.recommendFor(req.user, { limit: 4 }) : null,
+    req.user && !isStaff(req.user) ? reco.recommendFor(req.user, { limit: 4 }) : null,
   ]);
   res.render("site/home", { title: "Ana Sayfa", featured, upcomingEvents, news, categories, stats, topSellers, recommended });
 };
@@ -140,14 +144,14 @@ exports.eventDetail = async (req, res, next) => {
   const [questions, gallery, news, userTicketCount, similar] = await Promise.all([
     Question.findAll({ where: questionWhere, include: [{ model: User, attributes: ["name"] }], order: [["createdAt", "DESC"]] }),
     GalleryImage.findAll({ where: { eventId: event.id }, order: [["createdAt", "DESC"]], limit: 8 }),
-    News.findAll({ where: { eventId: event.id }, order: [["publishedAt", "DESC"]], limit: 3 }),
+    News.findAll({ where: { eventId: event.id, ...publishedNews() }, order: [["publishedAt", "DESC"]], limit: 3 }),
     req.user ? sale.userTicketsForEvent(req.user.id, event.id) : 0,
     reco.similarTo(event, { limit: 4 }),
   ]);
 
   // Değerlendirmeler, satış alarmı
   const phase = sale.eventPhase(event);
-  const isMember = req.user && req.user.role !== "admin";
+  const isMember = req.user && !isStaff(req.user);
   const [reviews, alert, canReview] = await Promise.all([
     Review.findAll({ where: { eventId: event.id }, include: [{ model: User, attributes: ["name", "role"] }], order: [["createdAt", "DESC"]] }),
     isMember ? SaleAlert.findOne({ where: { userId: req.user.id, eventId: event.id } }) : null,
@@ -200,16 +204,31 @@ exports.eventDetail = async (req, res, next) => {
   });
 };
 
+// /haberler?tur=duyuru|haber&sayfa=2
 exports.newsList = async (req, res) => {
-  const news = await News.findAll({ include: [{ model: Event, attributes: ["title", "slug"] }], order: [["publishedAt", "DESC"]] });
-  res.render("site/news-list", { title: "Duyurular & Haberler", news });
+  const type = ["duyuru", "haber"].includes(req.query.tur) ? req.query.tur : "";
+  const where = publishedNews();
+  if (type) where.isAnnouncement = type === "duyuru";
+  const total = await News.count({ where });
+  const pages = Math.max(1, Math.ceil(total / NEWS_PER_PAGE));
+  const page = Math.min(pages, Math.max(1, parseInt(req.query.sayfa, 10) || 1));
+  const news = await News.findAll({
+    where,
+    include: [{ model: Event, attributes: ["title", "slug"] }],
+    order: [["publishedAt", "DESC"], ["id", "DESC"]],
+    limit: NEWS_PER_PAGE,
+    offset: (page - 1) * NEWS_PER_PAGE,
+  });
+  res.render("site/news-list", { title: "Duyurular & Haberler", news, type, page, pages, total });
 };
 
 exports.newsDetail = async (req, res, next) => {
-  const item = await News.findOne({ where: { slug: req.params.slug }, include: [{ model: Event, include: [Category, TicketType] }] });
+  // Yönetici ve editör, yayın tarihi gelmemiş duyuruyu önizleyebilir; ziyaretçiler göremez
+  const where = { slug: req.params.slug, ...(isStaff(req.user) ? {} : publishedNews()) };
+  const item = await News.findOne({ where, include: [{ model: Event, include: [Category, TicketType] }] });
   if (!item) return next();
-  const others = await News.findAll({ where: { id: { [Op.ne]: item.id } }, order: [["publishedAt", "DESC"]], limit: 4 });
-  res.render("site/news-detail", { title: item.title, item, others });
+  const others = await News.findAll({ where: { id: { [Op.ne]: item.id }, ...publishedNews() }, order: [["publishedAt", "DESC"]], limit: 4 });
+  res.render("site/news-detail", { title: item.title, item, others, scheduled: new Date(item.publishedAt) > new Date() });
 };
 
 exports.gallery = async (req, res) => {
@@ -260,7 +279,7 @@ exports.sitemap = async (req, res) => {
     Category.findAll({ order: [["sortOrder", "ASC"]] }),
     Event.findAll({ where: upcoming(), include: [Category], order: [["startsAt", "ASC"]] }),
     Event.findAll({ where: { published: true, startsAt: { [Op.lte]: new Date() } }, include: [Category], order: [["startsAt", "DESC"]] }),
-    News.findAll({ order: [["publishedAt", "DESC"]] }),
+    News.findAll({ where: publishedNews(), order: [["publishedAt", "DESC"]] }),
   ]);
   res.render("site/sitemap", { title: "Site Haritası", categories, events, pastEvents, news });
 };
@@ -271,16 +290,19 @@ exports.sitemapXml = async (req, res) => {
   const [categories, events, news] = await Promise.all([
     Category.findAll(),
     Event.findAll({ where: { published: true } }), // yaklaşan ve geçmiş (değerlendirmeleriyle)
-    News.findAll(),
+    News.findAll({ where: publishedNews() }),
   ]);
+  // Her adres için son güncellenme tarihi (lastmod) ve önem derecesi (priority)
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
   const urls = [
-    "/", "/etkinlikler", "/etkinlikler?gecmis=1", "/takvim", "/haberler", "/galeri", "/soru-cevap", "/vip", "/site-haritasi", "/giris", "/kayit",
-    ...categories.map((c) => `/kategori/${c.slug}`),
-    ...events.map((e) => `/etkinlik/${e.slug}`),
-    ...news.map((n) => `/haber/${n.slug}`),
+    ...["/", "/etkinlikler", "/takvim", "/haberler", "/galeri", "/soru-cevap"].map((loc) => ({ loc, priority: "0.8" })),
+    ...["/etkinlikler?gecmis=1", "/vip", "/site-haritasi", "/giris", "/kayit"].map((loc) => ({ loc, priority: "0.4" })),
+    ...categories.map((c) => ({ loc: `/kategori/${c.slug}`, lastmod: day(c.updatedAt), priority: "0.6" })),
+    ...events.map((e) => ({ loc: `/etkinlik/${e.slug}`, lastmod: day(e.updatedAt), priority: new Date(e.startsAt) > new Date() ? "0.9" : "0.3" })),
+    ...news.map((n) => ({ loc: `/haber/${n.slug}`, lastmod: day(n.updatedAt), priority: "0.5" })),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `  <url><loc>${base}${u.replace(/&/g, "&amp;")}</loc></url>`)
+    .map((u) => `  <url><loc>${base}${u.loc.replace(/&/g, "&amp;")}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}<priority>${u.priority}</priority></url>`)
     .join("\n")}\n</urlset>\n`;
   res.type("application/xml").send(xml);
 };
@@ -347,4 +369,33 @@ exports.calendar = async (req, res) => {
     current: ym(now.getFullYear(), now.getMonth()),
     isCurrent: year === now.getFullYear() && month === now.getMonth(),
   });
+};
+
+// Arama motorlarına hangi sayfaların taranmayacağını ve site haritasının yerini bildirir
+exports.robots = (req, res) => {
+  const base = `${req.protocol}://${req.get("host")}`;
+  res.type("text/plain").send([
+    "User-agent: *",
+    "Disallow: /admin",
+    "Disallow: /api",
+    "Disallow: /odeme",
+    "Disallow: /biletlerim",
+    "Disallow: /bilet/",
+    "Disallow: /profil",
+    "Disallow: /bildirimler",
+    "Disallow: /sifre-sifirla",
+    "",
+    `Sitemap: ${base}/sitemap.xml`,
+    "",
+  ].join("\n"));
+};
+
+// Üye kendi sorusunu (cevaplanmış ya da bekleyen) silebilir; başkasının sorusuna dokunamaz
+exports.deleteOwnQuestion = async (req, res, next) => {
+  const q = await Question.findByPk(req.params.id, { include: [{ model: Event, attributes: ["slug"] }] });
+  if (!q || q.userId !== req.user.id) return next(); // başkasının sorusu: 404
+  const back = q.Event ? `/etkinlik/${q.Event.slug}#sorular` : "/soru-cevap";
+  await q.destroy();
+  req.flash("success", "Sorunuz silindi.");
+  res.redirect(req.get("Referrer") || back);
 };

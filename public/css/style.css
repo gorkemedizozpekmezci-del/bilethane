@@ -455,3 +455,7 @@ a:hover { color: var(--bh-accent-hover); }
 .bh-live-item:hover, .bh-live-item:focus { background: var(--bh-accent-soft); }
 .bh-live-empty { padding: .7rem .8rem; color: var(--bh-text-muted); font-size: .9rem; }
 .bh-live-all { display: block; padding: .55rem .8rem; font-weight: 700; font-size: .85rem; color: var(--bh-accent) !important; }
+.bh-pagination .page-link { color: var(--bh-text); background: var(--bh-surface); border-color: var(--bh-border); }
+.bh-pagination .page-item.active .page-link { background: var(--bh-accent); border-color: var(--bh-accent); color: #fff; }
+.bh-pagination .page-item.disabled .page-link { color: var(--bh-text-muted); background: var(--bh-surface); }
+.bh-role-editor { background: var(--bh-navy-light); color: #fff; }

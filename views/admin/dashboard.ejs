@@ -77,8 +77,24 @@
       <div class="bh-panel-body d-flex justify-content-around text-center">
         <div><div class="fs-4 fw-bold"><%= roles.user %></div><span class="badge bh-role-user">Üye</span></div>
         <div><div class="fs-4 fw-bold"><%= roles.vip %></div><span class="badge bh-role-vip">VIP</span></div>
+        <div><div class="fs-4 fw-bold"><%= roles.editor %></div><span class="badge bh-role-editor">Editör</span></div>
         <div><div class="fs-4 fw-bold"><%= roles.admin %></div><span class="badge bh-role-admin">Yönetici</span></div>
       </div>
+    </div>
+    <div class="bh-panel mb-3">
+      <div class="bh-panel-head"><span class="bh-online-dot"></span> <strong>Şu an çevrimiçi</strong>
+        <span class="ms-auto small text-secondary"><%= stats.online.total %> kişi · <%= stats.online.members %> üye, <%= stats.online.guests %> misafir</span>
+      </div>
+      <ul class="list-group list-group-flush">
+        <% onlineNow.forEach(o => { const ago = Math.max(0, Math.round((Date.now() - o.lastSeen) / 60000)); %>
+          <li class="list-group-item d-flex justify-content-between align-items-center small">
+            <span><strong><%= o.user.name %></strong> <span class="badge bh-role-<%= o.user.role %>"><%= roleLabel(o.user.role) %></span><br><span class="text-secondary"><%= o.user.email %></span></span>
+            <span class="text-secondary text-nowrap"><%= ago === 0 ? 'şimdi' : ago + ' dk önce' %></span>
+          </li>
+        <% }) %>
+        <% if (!onlineNow.length) { %><li class="list-group-item small text-secondary">Şu an çevrimiçi üye yok (misafirler isim olmadan sayılır).</li><% } %>
+      </ul>
+      <div class="bh-panel-body small text-secondary border-top py-2">Son 5 dakika içinde siteye istek yapanlar.</div>
     </div>
     <div class="bh-panel">
       <div class="bh-panel-head"><i class="bi bi-receipt"></i> <strong>Son siparişler</strong> <a href="/admin/siparisler" class="ms-auto small">Tümü</a></div>

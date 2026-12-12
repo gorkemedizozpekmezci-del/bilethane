@@ -4,6 +4,7 @@ const {
   Event, Category, TicketType, Ticket, Order, Favorite, Review, Notification, SaleAlert, Subscriber, User,
 } = require("../model");
 const sale = require("../helpers/sale");
+const { isStaff } = require("../helpers/format");
 
 // Yalnızca site içi bir adrese geri dön (açık yönlendirme açığını önler)
 function backTo(req, fallback) {
@@ -114,7 +115,7 @@ exports.addReview = async (req, res, next) => {
 exports.deleteReview = async (req, res, next) => {
   const review = await Review.findByPk(req.params.id, { include: [Event] });
   if (!review) return next();
-  if (review.userId !== req.user.id && req.user.role !== "admin") {
+  if (review.userId !== req.user.id && !isStaff(req.user)) {
     return res.status(403).render("error", { title: "Yetkisiz erişim", code: 403, message: "Bu değerlendirmeyi silemezsiniz." });
   }
   await review.destroy();

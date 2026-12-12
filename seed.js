@@ -5,6 +5,7 @@
 //   Yönetici : admin@bilethane.test / Admin123!
 //   Üye      : uye@bilethane.test   / Uye12345
 //   VIP Üye  : vip@bilethane.test   / Vip12345
+//   Editör   : editor@bilethane.test / Editor123!  (yalnızca içerik: duyuru, galeri, soru-cevap, değerlendirme, bilet kontrolü)
 const fs = require("fs");
 const path = require("path");
 const bcrypt = require("bcryptjs");
@@ -72,6 +73,7 @@ async function main() {
   const admin = await User.create({ name: "Site Yöneticisi", email: "admin@bilethane.test", passwordHash: await hash("Admin123!"), role: "admin" });
   const demoUser = await User.create({ name: "Deniz Yılmaz", email: "uye@bilethane.test", passwordHash: await hash("Uye12345"), role: "user" });
   const demoVip = await User.create({ name: "Ece Kaya", email: "vip@bilethane.test", passwordHash: await hash("Vip12345"), role: "vip", vipSince: at(-120) });
+  await User.create({ name: "İçerik Editörü", email: "editor@bilethane.test", passwordHash: await hash("Editor123!"), role: "editor" });
 
   const firstNames = ["Ahmet", "Ayşe", "Mehmet", "Zeynep", "Mustafa", "Elif", "Emre", "Selin", "Can", "Merve", "Burak", "İrem", "Kerem", "Defne", "Oğuz", "Ceren", "Barış", "Gizem", "Tolga", "Sude", "Umut", "Buse", "Serkan", "Nazlı", "Kaan", "Ebru", "Onur", "Melis", "Hakan", "Pelin"];
   const lastNames = ["Demir", "Şahin", "Çelik", "Yıldız", "Aydın", "Öztürk", "Arslan", "Doğan", "Kılıç", "Aslan", "Koç", "Kurt", "Özdemir", "Polat", "Erdem"];
@@ -443,6 +445,12 @@ async function main() {
       key: "vip-uyelik", title: "VIP üyelikle büyük etkinliklerde ayrılmış alanlar", isAnnouncement: false, event: null, publishedAt: at(-4, 14),
       summary: "Konserlerde VIP alan, maçlarda loca, talk show'larda ön sıra: VIP üyelik avantajları genişledi.",
       body: "BiletHane VIP üyelik programı yenilendi.\n\nVIP üyeler artık büyük konserlerde kendilerine ayrılan alanlardan, maçlarda VIP localardan ve talk show'larda ön sıra + tanışma biletlerinden yararlanabiliyor. Ayrıca ön satışlara erken erişim, etkinlik başına 10 bilet hakkı ve VIP'e özel kuponlar da cabası.",
+    },
+    {
+      // İleri tarihli (planlanmış) duyuru: yayın tarihi gelene kadar ziyaretçiler göremez, yönetim panelinde "Planlandı" görünür
+      key: "yilbasi-plan", title: "Yılbaşı gecesi sürpriz etkinlik duyurusu", isAnnouncement: true, event: null, publishedAt: at(10, 12),
+      summary: "Yılbaşı için hazırladığımız sürpriz etkinliği çok yakında açıklıyoruz.",
+      body: "Bu duyuru planlanmış bir duyurudur; yayın tarihine kadar sitede görünmez.",
     },
     {
       key: "yazsonu-galeri", title: "Yaz Sonu Konseri'nden kareler galeride", isAnnouncement: false, event: "yazsonu", publishedAt: at(-55, 11),

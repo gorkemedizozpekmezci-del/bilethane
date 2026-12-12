@@ -14,7 +14,7 @@
             <td><a href="/admin/haberler/<%= n.id %>/duzenle" class="fw-semibold"><%= n.title %></a><div class="small text-secondary"><code>/haber/<%= n.slug %></code></div></td>
             <td><% if (n.isAnnouncement) { %><span class="badge text-bg-warning">Duyuru</span><% } else { %><span class="badge text-bg-info">Haber</span><% } %></td>
             <td class="small"><%= n.Event ? n.Event.title : '—' %></td>
-            <td class="small"><%= dateTime(n.publishedAt) %></td>
+            <td class="small"><%= dateTime(n.publishedAt) %><% if (new Date(n.publishedAt) > new Date()) { %><br><span class="badge text-bg-warning">Planlandı</span><% } %></td>
             <td class="text-end text-nowrap">
               <a href="/haber/<%= n.slug %>" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" title="Sitede gör" aria-label="Sitede gör"><i class="bi bi-eye"></i></a>
               <a href="/admin/haberler/<%= n.id %>/duzenle" class="btn btn-sm btn-outline-primary" title="Düzenle" aria-label="Düzenle"><i class="bi bi-pencil"></i></a>

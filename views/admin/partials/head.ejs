@@ -11,20 +11,22 @@
 </head>
 <body class="bh-admin">
 <%
+  // editor: true -> editör de görür; diğerleri yalnızca yöneticiye
   const menuItems = [
     { key: 'dashboard', href: '/admin', icon: 'speedometer2', label: 'Genel Bakış' },
-    { key: 'checkin', href: '/admin/bilet-kontrol', icon: 'qr-code-scan', label: 'Bilet Kontrolü' },
+    { key: 'checkin', href: '/admin/bilet-kontrol', icon: 'qr-code-scan', label: 'Bilet Kontrolü', editor: true },
     { key: 'events', href: '/admin/etkinlikler', icon: 'calendar-event', label: 'Etkinlikler' },
     { key: 'categories', href: '/admin/kategoriler', icon: 'tags', label: 'Kategoriler' },
     { key: 'orders', href: '/admin/siparisler', icon: 'receipt', label: 'Siparişler' },
     { key: 'coupons', href: '/admin/kuponlar', icon: 'ticket-perforated', label: 'Kuponlar' },
-    { key: 'news', href: '/admin/haberler', icon: 'megaphone', label: 'Duyurular' },
-    { key: 'gallery', href: '/admin/galeri', icon: 'images', label: 'Galeri' },
-    { key: 'questions', href: '/admin/sorular', icon: 'chat-square-text', label: 'Soru-Cevap' },
-    { key: 'reviews', href: '/admin/degerlendirmeler', icon: 'star-half', label: 'Değerlendirmeler' },
+    { key: 'news', href: '/admin/haberler', icon: 'megaphone', label: 'Duyurular', editor: true },
+    { key: 'gallery', href: '/admin/galeri', icon: 'images', label: 'Galeri', editor: true },
+    { key: 'questions', href: '/admin/sorular', icon: 'chat-square-text', label: 'Soru-Cevap', editor: true },
+    { key: 'reviews', href: '/admin/degerlendirmeler', icon: 'star-half', label: 'Değerlendirmeler', editor: true },
     { key: 'users', href: '/admin/kullanicilar', icon: 'people', label: 'Kullanıcılar' },
     { key: 'subscribers', href: '/admin/bulten', icon: 'envelope-paper', label: 'Bülten' },
-  ];
+    { key: 'outbox', href: '/admin/e-postalar', icon: 'envelope-at', label: 'Giden E-postalar' },
+  ].filter((m) => currentUser.role === 'admin' || m.editor);
 %>
 <div class="bh-admin-wrap">
   <aside class="bh-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">
@@ -33,7 +35,7 @@
       <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Kapat"></button>
     </div>
     <div class="d-flex flex-column h-100 p-3">
-      <a href="/admin" class="bh-admin-brand"><i class="bi bi-ticket-perforated-fill"></i> BiletHane <small>Yönetim</small></a>
+      <a href="/admin" class="bh-admin-brand"><i class="bi bi-ticket-perforated-fill"></i> BiletHane <small><%= currentUser.role === 'editor' ? 'Editör' : 'Yönetim' %></small></a>
       <nav class="nav flex-column mt-4">
         <% menuItems.forEach(m => { %>
           <a class="nav-link <%= locals.menu === m.key ? 'active' : '' %>" href="<%= m.href %>"><i class="bi bi-<%= m.icon %>"></i> <%= m.label %></a>

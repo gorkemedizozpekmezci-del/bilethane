@@ -168,7 +168,7 @@ test("dosya yükleme: resim dışı dosyalar (HTML/SVG) reddedilir ve kaydedilme
   const cookie = Object.entries(a.jar).map(([k, v]) => `${k}=${v}`).join("; ");
   for (const [name, type] of [["kotu.html", "text/html"], ["kotu.svg", "image/svg+xml"]]) {
     const boundary = "----bh" + Math.random().toString(16).slice(2);
-    const body = `--${boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nx\r\n--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n<script>alert(1)</script>\r\n--${boundary}--\r\n`;
+    const body = `--${boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nx\r\n--${boundary}\r\nContent-Disposition: form-data; name="images"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n<script>alert(1)</script>\r\n--${boundary}--\r\n`;
     const res = await fetch(`${h.BASE}/admin/galeri?_csrf=${t}`, { method: "POST", headers: { Cookie: cookie, "Content-Type": `multipart/form-data; boundary=${boundary}` }, body, redirect: "manual" });
     assert.equal(res.status, 302);
     // Yanıtı sonuna kadar oku: sunucu oturumu (uyarı mesajını) yanıt bitmeden kaydeder.

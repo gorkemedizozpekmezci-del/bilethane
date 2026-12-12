@@ -26,7 +26,7 @@
       <span class="bh-phase-badge bh-phase-low">Son biletler</span>
     <% } %>
   </a>
-  <% if (currentUser && currentUser.role !== 'admin') { %>
+  <% if (currentUser && !isStaff(currentUser)) { %>
     <form action="/favori/<%= event.id %>" method="post" class="bh-fav-form">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button class="bh-fav-btn <%= isFav ? 'is-fav' : '' %>" title="<%= isFav ? 'Favorilerden çıkar' : 'Favorilere ekle' %>" aria-label="<%= isFav ? 'Favorilerden çıkar' : 'Favorilere ekle' %>" aria-pressed="<%= isFav %>"><i class="bi bi-heart<%= isFav ? '-fill' : '' %>"></i></button>

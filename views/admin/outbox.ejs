@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<div class="alert alert-info small">
+  <i class="bi bi-info-circle"></i> Bu bir ders projesi olduğu için gerçek e-posta gönderilmez. Sitenin göndereceği e-postalar (ör. şifre sıfırlama bağlantıları) burada görünür.
+</div>
+<div class="d-grid gap-3">
+  <% emails.forEach(e => { %>
+    <div class="bh-panel">
+      <div class="bh-panel-head small">
+        <i class="bi bi-envelope"></i> <strong><%= e.subject %></strong>
+        <span class="ms-auto text-secondary">Kime: <%= e.to %> · <%= dateTime(e.createdAt) %></span>
+      </div>
+      <div class="bh-panel-body small" style="white-space: pre-line"><%= e.body %></div>
+    </div>
+  <% }) %>
+  <% if (!emails.length) { %><div class="bh-panel bh-panel-body text-secondary small">Henüz gönderilen e-posta yok.</div><% } %>
+</div>
+<%- include('partials/foot') %>

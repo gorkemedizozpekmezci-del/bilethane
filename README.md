@@ -35,6 +35,9 @@ npm run test:mysql # tüm testler MySQL üzerinde (bilethane_test veritabanı)
 | Yönetici | `admin@bilethane.test` | `Admin123!` |
 | Üye | `uye@bilethane.test` | `Uye12345` |
 | VIP Üye | `vip@bilethane.test` | `Vip12345` |
+| Editör | `editor@bilethane.test` | `Editor123!` |
+
+> Editör hesabı `npm run seed` ile oluşturulur. Veritabanınızı bu sürümden önce yüklediyseniz `npm run seed` komutunu tekrar çalıştırın (örnek veriler baştan yüklenir) ya da yönetici olarak bir üyenin rolünü panelden "Editör" yapın.
 
 Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 
@@ -52,19 +55,23 @@ Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 
 ## Kullanıcı tipleri
 
-| Özellik | Misafir | Üye | VIP Üye | Yönetici |
-|---|:-:|:-:|:-:|:-:|
-| Etkinlikleri ve biletleri görme | ✔ | ✔ | ✔ | ✔ |
-| Bilet satın alma | – | ✔ | ✔ | – |
-| Kupon kodu kullanma | – | ✔ | ✔ | – |
-| VIP'e özel kuponlar | – | – | ✔ | – |
-| VIP'e özel biletler (VIP alan, loca, ön sıra) | – (kilitli görünür) | – (kilitli görünür) | ✔ | – |
-| VIP ön satışa erişim | – | – | ✔ | – |
-| Etkinlik başına bilet limiti | – | 4 | 10 | – |
-| Soru sorma | – | ✔ | ✔ | Cevaplar |
-| Yönetim paneli | – | – | – | ✔ |
+| Özellik | Misafir | Üye | VIP Üye | Editör | Yönetici |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Etkinlikleri ve biletleri görme | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Bilet satın alma | – | ✔ | ✔ | – | – |
+| Kupon kodu kullanma | – | ✔ | ✔ | – | – |
+| VIP'e özel kuponlar | – | – | ✔ | – | – |
+| VIP'e özel biletler (VIP alan, loca, ön sıra) | – (kilitli görünür) | – (kilitli görünür) | ✔ | – | – |
+| VIP ön satışa erişim | – | – | ✔ | – | – |
+| Etkinlik başına bilet limiti | – | 4 | 10 | – | – |
+| Soru sorma / kendi sorusunu silme | – | ✔ | ✔ | Cevaplar | Cevaplar |
+| Panel: duyuru, galeri, soru-cevap, değerlendirme, bilet kontrolü | – | – | – | ✔ | ✔ |
+| Panel: genel bakış, etkinlik, kategori, kupon, sipariş, kullanıcı, bülten, e-postalar | – | – | – | – | ✔ |
+| Kullanıcı engelleme, rol verme | – | – | – | – | ✔ |
 
 - **Misafir**, giriş yapmamış ziyaretçidir; veritabanında kaydı yoktur.
+- **Editör**, yalnızca içerik yöneten sınırlı yöneticidir: satış rakamlarını, siparişleri ve kullanıcı bilgilerini göremez (`routes/admin.js`).
+- Yönetici bir üyeyi **engelleyebilir** (isteğe bağlı sebep ile): açık oturumu hemen düşer ve tekrar giriş yapamaz. Yöneticiler engellenemez.
 - Bir üye **VIP Üyelik** sayfasından (ödeme simülasyonu) VIP olabilir veya yönetici panelden VIP rolü verebilir.
 - Örnek: *Yıldızlar Altında Büyük Konser* 20.000 kişiliktir; 15.000 Genel Alan + **5.000 VIP Alan** (yalnızca VIP).
 
@@ -99,6 +106,12 @@ Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 | **Mekan haritası, paylaşma** | OpenStreetMap haritası, WhatsApp / X / bağlantı kopyalama | Etkinlik sayfası |
 | **Koyu tema** | Menüdeki ay/güneş düğmesi; tercih tarayıcıda saklanır | Tüm site |
 | **Bülten** | Altbilgiden abonelik; yönetici listeler | `/admin/bulten` |
+| **Planlanmış duyuru** | İleri tarihli duyurular yayın tarihine kadar ziyaretçilere, site haritasına ve aramaya görünmez; yönetici/editör önizleyebilir | `/admin/haberler` |
+| **Duyuru sayfalama ve filtre** | Duyurular 9'ar 9'ar sayfalanır; Tümü / Duyurular / Haberler sekmeleri | `/haberler?tur=duyuru&sayfa=2` |
+| **Galeri: toplu yükleme ve düzenleme** | Aynı anda 10 resme kadar yükleme; başlık ve etkinlik sonradan düzenlenebilir | `/admin/galeri` |
+| **Çevrimiçi üye listesi** | Genel bakışta son 5 dakikada aktif olan üyelerin adı, rolü ve son görülme zamanı | `/admin` |
+| **Şifremi unuttum** | 1 saat geçerli, tek kullanımlık sıfırlama bağlantısı. Ders projesi olduğu için gerçek e-posta gönderilmez; e-postalar panelde *Giden E-postalar* sayfasında görünür | `/sifremi-unuttum`, `/admin/e-postalar` |
+| **robots.txt** | Arama motorlarına panel/ödeme/profil gibi sayfaları taramamasını ve site haritasının yerini bildirir; `sitemap.xml` sayfaların son güncellenme tarihini (`lastmod`) içerir | `/robots.txt` |
 | **Excel'e aktarma** | Siparişler ve bülten aboneleri Türkçe Excel ile uyumlu CSV olarak | `/admin/siparisler`, `/admin/bulten` |
 
 > Zamanlanmış işler (satış alarmı, hatırlatma, bekleme listesi süresi) sunucu açıkken her dakika çalışır. Sonradan eklenen veritabanı sütunları sunucu açılışında mevcut tablolara otomatik eklenir; veriler silinmez.
@@ -129,7 +142,9 @@ Hatalar `{ "error": "..." }` biçiminde ve uygun HTTP koduyla (401, 403, 404) d�
 | CSRF | Tüm POST isteklerinde oturuma özel token (formda gizli alan, API'de `X-CSRF-Token` başlığı) | `middleware/csrf.js` |
 | SQL enjeksiyonu | Sorgular Sequelize ile parametreli; ham SQL'e kullanıcı girdisi eklenmez | `model/`, controller'lar |
 | XSS | EJS çıktıları kaçışlı (`<%= %>`); istemci kodunda `innerHTML` yerine `textContent` | `views/`, `public/js/app.js` |
-| Kaba kuvvet | Aynı IP + hesap için 15 dakikada 5 hatalı girişten sonra geçici engel; kayıt için IP sınırı | `middleware/security.js` |
+| Kaba kuvvet | Aynı IP + hesap için 15 dakikada 5 hatalı girişten sonra geçici engel; kayıt ve şifre sıfırlama istekleri için IP sınırı | `middleware/security.js` |
+| Şifre sıfırlama | Bağlantı rastgele 256 bit, 1 saat geçerli, tek kullanımlık; veritabanında yalnızca SHA-256 özeti tutulur; yanıt e-postanın kayıtlı olup olmadığını belli etmez | `controller/auth.js` |
+| Hesap engelleme | Engellenen kullanıcı her istekte kontrol edilir; açık oturumu düşer, giriş yapamaz | `middleware/auth.js` |
 | Oturum | Şifreler bcrypt ile; girişte oturum kimliği yenilenir; çerez HttpOnly + SameSite | `controller/auth.js`, `middleware/session.js` |
 | Tarayıcı saldırıları | Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy | `middleware/security.js` |
 | Açık yönlendirme | Giriş sonrası yalnızca site içi adreslere dönülür | `controller/auth.js` |
@@ -156,6 +171,7 @@ Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekm
 | `04-ek-ozellikler` | Öneriler, favoriler, değerlendirme, bildirimler, zamanlanmış işler, puan, grup indirimi, otomatik VIP, hediye, PDF, koltuk, bekleme listesi, takvim, bülten, CSV |
 | `05-guvenlik` | CSRF, yetki yükseltme, IDOR, XSS, SQL enjeksiyonu, kaba kuvvet, oturum sabitleme, şifre saklama, güvenlik başlıkları, açık yönlendirme, dosya yükleme, fiyat/adet manipülasyonu |
 | `06-json-api` | API yanıt biçimi, filtreler, hata kodları, giriş ve CSRF gereksinimleri |
+| `07-yonetim-ve-icerik` | Planlanmış duyurular, robots.txt / lastmod, duyuru sayfalama ve filtre, galeri toplu yükleme/düzenleme, editör yetki tablosu, çevrimiçi üye listesi, kullanıcı engelleme, şifremi unuttum, kendi sorusunu silme |
 
 ---
 
@@ -163,15 +179,15 @@ Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekm
 
 | Kriter | Nerede? |
 |---|---|
-| **Site Map** | `/site-haritasi` (HTML: sayfalar, kategoriler, yaklaşan ve geçmiş etkinlikler, duyurular, üye sayfaları) ve `/sitemap.xml` (arama motorları için) – `controller/site.js` |
+| **Site Map** | `/site-haritasi` (HTML: sayfalar, kategoriler, yaklaşan ve geçmiş etkinlikler, duyurular, üye sayfaları), `/sitemap.xml` (arama motorları için, `lastmod` ve `priority` ile) ve `/robots.txt` – `controller/site.js` |
 | **Ziyaretçi Sayacı** | **IP tabanlı:** aynı IP adresi 24 saatte yalnızca bir kez sayılır; sayfayı yenilemek (F5), başka sayfaya geçmek, yeni tarayıcı açmak veya çerez silmek sayıyı artırmaz, 24 saat sonra tekrar gelince sayılır. IP'ler açık değil SHA-256 özeti olarak saklanır (`Visitors` tablosu); toplam `Counters`, günlük sayılar `VisitDays` tablosunda. Altbilgide toplam ve bugünkü sayı, panelde 14 günlük grafik – `middleware/counters.js` |
-| **Online Kullanıcı Sayısı** | Son 5 dakikada siteye istek yapan ziyaretçiler (üye/misafir ayrımıyla). Çerezli ziyaretçi oturumuyla, çerez saklamayan istemci IP'siyle tanınır; sayfa yenilemek sayıyı şişirmez – `middleware/counters.js` |
-| **Duyuru-Haber Modülü** | `/haberler`, `/haber/:slug`; panelden ekle/düzenle/sil, görsel yükleme, etkinlikle ilişkilendirme, duyuru/haber ayrımı |
-| **Resim Galerisi** | `/galeri` (etkinliğe göre filtre, büyütme); panelden yükleme/silme – `middleware/upload.js` (multer, tür ve boyut kontrolü) |
-| **Admin Panel ve Kullanıcı Yetkilendirmesi** | `/admin`; roller: user / vip / admin – `middleware/auth.js` (`requireLogin`, `requireRole`), bcrypt ile şifre, oturum sabitleme koruması |
+| **Online Kullanıcı Sayısı** | Son 5 dakikada siteye istek yapan ziyaretçiler (üye/misafir ayrımıyla). Çerezli ziyaretçi oturumuyla, çerez saklamayan istemci IP'siyle tanınır; sayfa yenilemek sayıyı şişirmez. Yönetim panelinde çevrimiçi üyelerin isim listesi – `middleware/counters.js` |
+| **Duyuru-Haber Modülü** | `/haberler` (sayfalama, duyuru/haber filtresi), `/haber/:slug`; panelden ekle/düzenle/sil, görsel yükleme, etkinlikle ilişkilendirme, ileri tarihli (planlanmış) yayın |
+| **Resim Galerisi** | `/galeri` (etkinliğe göre filtre, büyütme); panelden toplu yükleme (10 resme kadar), başlık/etkinlik düzenleme, silme – `middleware/upload.js` (multer, tür ve boyut kontrolü) |
+| **Admin Panel ve Kullanıcı Yetkilendirmesi** | `/admin`; roller: user / vip / editor / admin (editör yalnızca içerik yönetir), kullanıcı engelleme, şifremi unuttum – `middleware/auth.js` (`requireLogin`, `requireRole`), `routes/admin.js`, bcrypt ile şifre, oturum sabitleme koruması |
 | **CSRF** | Tüm POST isteklerinde token kontrolü – `middleware/csrf.js` (Synchronizer Token yöntemi) |
 | **Slugify** | `/etkinlik/yildizlar-altinda-buyuk-konser`, `/kategori/mac`, `/haber/...` – `helpers/slug.js` (Türkçe karakter desteği, benzersiz slug) |
-| **Soru-Cevap** | `/soru-cevap` (genel sorular) ve her etkinlik sayfasında soru-cevap; panelden cevaplama |
+| **Soru-Cevap** | `/soru-cevap` (genel sorular) ve her etkinlik sayfasında soru-cevap; panelden cevaplama; üye kendi sorusunu silebilir |
 | **Tasarım, Düzen, Emek** | Bootstrap 5 tabanlı özel tema, mobil uyumlu; MVC klasör yapısı |
 
 ---

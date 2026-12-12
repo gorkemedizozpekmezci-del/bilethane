@@ -17,12 +17,14 @@ router.get("/galeri", site.gallery);
 router.get("/soru-cevap", site.qa);
 router.get("/site-haritasi", site.sitemap);
 router.get("/sitemap.xml", site.sitemapXml);
+router.get("/robots.txt", site.robots);
 router.get("/vip", site.vipPage);
 router.post("/bulten", social.subscribe);
 
 // Yalnızca üyeler (normal üye ve VIP)
 const member = requireRole("user", "vip");
 router.post("/soru", requireLogin, site.askQuestion);
+router.post("/soru/:id/sil", requireLogin, site.deleteOwnQuestion);
 router.post("/vip/satin-al", member, site.buyVip);
 router.get("/etkinlik/:slug/koltuk/:typeId", member, order.seatPicker);
 router.post("/sepet", member, order.addToCart);

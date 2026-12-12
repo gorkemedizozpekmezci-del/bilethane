@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+<section class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="card bh-auth-card">
+        <div class="card-body p-4 p-lg-5">
+          <h1 class="h3 mb-1">Şifremi Unuttum</h1>
+          <% if (sent) { %>
+            <div class="alert alert-success mt-3">
+              <i class="bi bi-envelope-check"></i> Bu e-posta adresi kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Bağlantı <strong>1 saat</strong> geçerlidir.
+            </div>
+            <p class="small text-secondary">Not: Bu bir ders projesi olduğu için gerçek e-posta gönderilmez. Gönderilen e-postalar yönetim panelinde <em>Giden E-postalar</em> sayfasında görünür.</p>
+            <a href="/giris" class="btn btn-outline-primary w-100">Giriş sayfasına dön</a>
+          <% } else { %>
+            <p class="text-secondary mb-4">Hesabınızın e-posta adresini girin; size yeni şifre belirlemeniz için bir bağlantı gönderelim.</p>
+            <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+            <form method="post" action="/sifremi-unuttum">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-4">
+                <label for="email" class="form-label">E-posta</label>
+                <input type="email" class="form-control" id="email" name="email" value="<%= email %>" required autocomplete="email" autofocus maxlength="120">
+              </div>
+              <button class="btn btn-bh btn-lg w-100">Sıfırlama bağlantısı gönder</button>
+            </form>
+            <p class="text-center small text-secondary mt-4 mb-0"><a href="/giris">Giriş sayfasına dön</a></p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

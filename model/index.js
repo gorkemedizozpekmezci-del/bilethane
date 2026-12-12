@@ -3,15 +3,17 @@ const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 const { slugHook } = require("../helpers/slug");
 
-// Kullanıcı: role = user (normal üye) | vip | admin
+// Kullanıcı: role = user (normal üye) | vip | editor (içerik editörü) | admin (yönetici)
 // Misafir = giriş yapmamış ziyaretçi (veritabanında kaydı yoktur)
 const User = sequelize.define("User", {
   name: { type: DataTypes.STRING(80), allowNull: false },
   email: { type: DataTypes.STRING(120), allowNull: false, unique: true, validate: { isEmail: true } },
   passwordHash: { type: DataTypes.STRING, allowNull: false },
-  role: { type: DataTypes.ENUM("user", "vip", "admin"), allowNull: false, defaultValue: "user" },
+  role: { type: DataTypes.ENUM("user", "vip", "editor", "admin"), allowNull: false, defaultValue: "user" },
   vipSince: { type: DataTypes.DATE },
   points: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }, // sadakat puanı (1 puan = 1 ₺)
+  bannedAt: { type: DataTypes.DATE },               // doluysa hesap engellenmiş (giriş yapamaz)
+  banReason: { type: DataTypes.STRING(200) },
 });
 
 // Etkinlik kategorisi: Konser, Maç, Talk Show ...
@@ -139,6 +141,20 @@ const VisitDay = sequelize.define("VisitDay", {
   count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
 }, { timestamps: false });
 
+// Şifre sıfırlama bağlantısı: token'ın kendisi değil SHA-256 özeti saklanır; 1 saat geçerli, tek kullanımlık
+const PasswordReset = sequelize.define("PasswordReset", {
+  tokenHash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+  expiresAt: { type: DataTypes.DATE, allowNull: false },
+  usedAt: { type: DataTypes.DATE },
+});
+
+// Giden e-postalar (simülasyon): gerçek e-posta gönderilmez, yönetim panelindeki "Giden E-postalar"da görünür
+const EmailOutbox = sequelize.define("EmailOutbox", {
+  to: { type: DataTypes.STRING(120), allowNull: false },
+  subject: { type: DataTypes.STRING(200), allowNull: false },
+  body: { type: DataTypes.TEXT, allowNull: false },
+}, { tableName: "EmailOutbox" });
+
 // Favori etkinlikler
 const Favorite = sequelize.define("Favorite", {}, { indexes: [{ unique: true, fields: ["userId", "eventId"] }] });
 
@@ -235,6 +251,9 @@ WaitlistEntry.belongsTo(User, { foreignKey: { name: "userId", allowNull: false }
 TicketType.hasMany(WaitlistEntry, { foreignKey: { name: "ticketTypeId", allowNull: false }, onDelete: "CASCADE" });
 WaitlistEntry.belongsTo(TicketType, { foreignKey: { name: "ticketTypeId", allowNull: false } });
 
+User.hasMany(PasswordReset, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
+PasswordReset.belongsTo(User, { foreignKey: { name: "userId", allowNull: false } });
+
 // ---- Slug hook'ları ----
 slugHook(Category, "name");
 slugHook(Event, "title");
@@ -242,5 +261,5 @@ slugHook(News, "title");
 
 module.exports = {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question, Counter,
-  Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry, Visitor, VisitDay,
+  Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry, Visitor, VisitDay, PasswordReset, EmailOutbox,
 };

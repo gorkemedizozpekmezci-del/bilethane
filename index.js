@@ -64,9 +64,15 @@ app.use((err, req, res, next) => {
     console.error(err);
     return res.status(500).json({ error: "Sunucu hatası." });
   }
-  const isUpload = err.code === "LIMIT_FILE_SIZE" || err.userMessage;
-  if (isUpload) {
-    req.flash("danger", err.code === "LIMIT_FILE_SIZE" ? "Resim en fazla 5 MB olabilir." : err.userMessage);
+  // Dosya yükleme hataları (multer): kullanıcıya anlaşılır mesaj gösterilir
+  const UPLOAD_MESSAGES = {
+    LIMIT_FILE_SIZE: "Resim en fazla 5 MB olabilir.",
+    LIMIT_FILE_COUNT: "Aynı anda en fazla 10 resim yükleyebilirsiniz.",
+    LIMIT_UNEXPECTED_FILE: "Aynı anda en fazla 10 resim yükleyebilirsiniz.",
+  };
+  const uploadMessage = UPLOAD_MESSAGES[err.code] || err.userMessage;
+  if (uploadMessage) {
+    req.flash("danger", uploadMessage);
     return res.redirect(req.get("Referrer") || "/admin");
   }
   console.error(err);
@@ -91,6 +97,15 @@ async function migrate() {
     }
     const existing = new Set(Object.keys(columns).map((c) => c.toLowerCase()));
     for (const attr of Object.values(model.rawAttributes)) {
+      // ENUM listesine yeni değer eklendiyse (ör. role: "editor") sütun tanımını güncelle (MySQL)
+      const col = Object.entries(columns).find(([name]) => name.toLowerCase() === attr.field.toLowerCase());
+      if (col && attr.type.key === "ENUM" && sequelize.getDialect() === "mysql") {
+        const missing = attr.type.values.filter((v) => !String(col[1].type).includes(`'${v}'`));
+        if (missing.length) {
+          await qi.changeColumn(table, attr.field, { type: attr.type, allowNull: attr.allowNull !== false, defaultValue: attr.defaultValue });
+          console.log(`Veritabanı güncellendi: ${table}.${attr.field} değerlerine ${missing.join(", ")} eklendi`);
+        }
+      }
       if (existing.has(attr.field.toLowerCase())) continue;
       await qi.addColumn(table, attr.field, {
         type: attr.type,

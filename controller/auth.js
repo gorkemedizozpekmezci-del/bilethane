@@ -2,6 +2,7 @@
 const bcrypt = require("bcryptjs");
 const { User } = require("../model");
 const { forget } = require("../middleware/counters");
+const { isStaff } = require("../helpers/format");
 const {
   loginBlocked, recordFailure, clearFailures, registerBlocked, recordRegistration,
 } = require("../middleware/security");
@@ -48,9 +49,15 @@ exports.login = async (req, res) => {
     return res.status(401).render("auth/login", { title: "Giriş Yap", email, error: "E-posta veya şifre hatalı." });
   }
   clearFailures(req.ip, email);
+  if (user.bannedAt) {
+    return res.status(403).render("auth/login", {
+      title: "Giriş Yap", email,
+      error: `Hesabınız yönetici tarafından engellendi.${user.banReason ? ` Sebep: ${user.banReason}` : ""} Bir hata olduğunu düşünüyorsanız bizimle iletişime geçin.`,
+    });
+  }
   const returnTo = await startSession(req, user);
   req.flash("success", `Hoş geldiniz, ${user.name}!`);
-  res.redirect(safeNext(returnTo) || (user.role === "admin" ? "/admin" : "/"));
+  res.redirect(safeNext(returnTo) || (isStaff(user) ? "/admin" : "/"));
 };
 
 exports.registerForm = (req, res) => {
@@ -94,4 +101,74 @@ exports.logout = (req, res, next) => {
     req.flash("info", "Çıkış yaptınız.");
     res.redirect("/");
   });
+};
+
+// ======================= ŞİFREMİ UNUTTUM =======================
+// Güvenlik: bağlantı 1 saat geçerli ve tek kullanımlık; veritabanında token'ın yalnızca SHA-256 özeti saklanır;
+// yanıt, e-postanın kayıtlı olup olmadığını belli etmez; aynı IP'den saatte en fazla 5 istek.
+const crypto = require("crypto");
+const { Op } = require("sequelize");
+const { PasswordReset, EmailOutbox } = require("../model");
+const { resetBlocked, recordReset } = require("../middleware/security");
+
+const RESET_TTL_MS = 60 * 60 * 1000;
+const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
+
+function findValidReset(token) {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(String(token || ""))) return null;
+  return PasswordReset.findOne({
+    where: { tokenHash: sha256(token), usedAt: null, expiresAt: { [Op.gt]: new Date() } },
+    include: [User],
+  });
+}
+
+exports.forgotForm = (req, res) => {
+  res.render("auth/forgot", { title: "Şifremi Unuttum", sent: false, email: "", error: null });
+};
+
+exports.forgot = async (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase().slice(0, 120);
+  if (resetBlocked(req.ip)) {
+    return res.status(429).render("auth/forgot", { title: "Şifremi Unuttum", sent: false, email, error: "Çok fazla istek yapıldı. Lütfen bir saat sonra tekrar deneyin." });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(422).render("auth/forgot", { title: "Şifremi Unuttum", sent: false, email, error: "Geçerli bir e-posta adresi girin." });
+  }
+  recordReset(req.ip);
+  const user = await User.findOne({ where: { email } });
+  if (user && !user.bannedAt) {
+    const token = crypto.randomBytes(32).toString("base64url");
+    await PasswordReset.update({ usedAt: new Date() }, { where: { userId: user.id, usedAt: null } }); // eski bağlantılar geçersiz
+    await PasswordReset.create({ userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_TTL_MS) });
+    const link = `${req.protocol}://${req.get("host")}/sifre-sifirla/${token}`;
+    await EmailOutbox.create({
+      to: user.email,
+      subject: "BiletHane şifre sıfırlama",
+      body: `Merhaba ${user.name},\n\nŞifrenizi sıfırlamak için aşağıdaki bağlantıyı açın. Bağlantı 1 saat geçerlidir ve yalnızca bir kez kullanılabilir.\n\n${link}\n\nBu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz; şifreniz değişmez.`,
+    });
+  }
+  // Hesap olsun olmasın aynı yanıt (kayıtlı e-postalar bu sayfa üzerinden öğrenilemesin)
+  res.render("auth/forgot", { title: "Şifremi Unuttum", sent: true, email, error: null });
+};
+
+exports.resetForm = async (req, res) => {
+  const reset = await findValidReset(req.params.token);
+  res.status(reset ? 200 : 410).render("auth/reset", { title: "Yeni Şifre Belirle", valid: Boolean(reset), token: req.params.token, errors: [] });
+};
+
+exports.reset = async (req, res) => {
+  const reset = await findValidReset(req.params.token);
+  if (!reset) return res.status(410).render("auth/reset", { title: "Yeni Şifre Belirle", valid: false, token: "", errors: [] });
+  const password = String(req.body.password || "");
+  const password2 = String(req.body.password2 || "");
+  const errors = [];
+  if (password.length < 6 || password.length > 200) errors.push("Şifre en az 6 karakter olmalıdır.");
+  if (password !== password2) errors.push("Şifreler eşleşmiyor.");
+  if (errors.length) return res.status(422).render("auth/reset", { title: "Yeni Şifre Belirle", valid: true, token: req.params.token, errors });
+
+  await reset.User.update({ passwordHash: await bcrypt.hash(password, 10) });
+  await PasswordReset.update({ usedAt: new Date() }, { where: { userId: reset.userId, usedAt: null } });
+  clearFailures(req.ip, reset.User.email);
+  req.flash("success", "Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.");
+  res.redirect("/giris");
 };

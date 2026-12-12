@@ -14,7 +14,10 @@
               <input type="email" class="form-control" id="email" name="email" value="<%= email %>" required autocomplete="email" autofocus>
             </div>
             <div class="mb-4">
-              <label for="password" class="form-label">Şifre</label>
+              <div class="d-flex justify-content-between">
+                <label for="password" class="form-label">Şifre</label>
+                <a href="/sifremi-unuttum" class="small">Şifremi unuttum</a>
+              </div>
               <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password">
             </div>
             <button class="btn btn-bh btn-lg w-100">Giriş Yap</button>

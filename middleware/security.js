@@ -78,13 +78,26 @@ function recordRegistration(ip) {
   registrations.set(ip, [...(registrations.get(ip) || []), Date.now()]);
 }
 
+// Şifre sıfırlama isteği sınırı: aynı IP'den saatte en fazla 5 istek
+const resetRequests = new Map();
+function resetBlocked(ip) {
+  const now = Date.now();
+  const list = (resetRequests.get(ip) || []).filter((t) => now - t < 3600 * 1000);
+  resetRequests.set(ip, list);
+  return list.length >= 5;
+}
+function recordReset(ip) {
+  resetRequests.set(ip, [...(resetRequests.get(ip) || []), Date.now()]);
+}
+
 // Testler için sayaçları sıfırla
 function resetLimits() {
   failures.clear();
   registrations.clear();
+  resetRequests.clear();
 }
 
 module.exports = {
-  securityHeaders, loginBlocked, recordFailure, clearFailures, registerBlocked, recordRegistration, resetLimits,
+  securityHeaders, loginBlocked, recordFailure, clearFailures, registerBlocked, recordRegistration, resetBlocked, recordReset, resetLimits,
   MAX_PER_ACCOUNT, WINDOW_MS,
 };

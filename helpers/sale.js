@@ -35,7 +35,7 @@ function purchaseBlock(event, user, now = new Date()) {
   const phase = eventPhase(event, now);
   if (phase === "past") return { code: "past", message: "Bu etkinlik sona erdi." };
   if (!user) return { code: "login", message: "Bilet satın almak için giriş yapın veya üye olun." };
-  if (user.role === "admin") return { code: "admin", message: "Yönetici hesabıyla bilet satın alınamaz." };
+  if (user.role === "admin" || user.role === "editor") return { code: "admin", message: "Yönetici ve editör hesaplarıyla bilet satın alınamaz." };
   if (phase === "soon") return { code: "soon", message: "Bu etkinliğin satışı henüz başlamadı." };
   if (phase === "presale" && user.role !== "vip") {
     return { code: "presale", message: "Şu anda yalnızca VIP üyelere özel ön satış yapılıyor. Genel satış başladığında bilet alabilirsiniz." };

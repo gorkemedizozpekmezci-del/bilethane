@@ -20,7 +20,7 @@
             <% if (currentUser.role === 'vip' && currentUser.vipSince) { %><br>VIP: <%= dateShort(currentUser.vipSince) %> tarihinden beri<% } %>
           </div>
         </div>
-        <% if (currentUser.role !== 'admin') { %>
+        <% if (!isStaff(currentUser)) { %>
           <ul class="list-group list-group-flush bh-profile-stats">
             <li class="list-group-item d-flex justify-content-between"><span>Sipariş</span><strong><%= stats.orderCount %></strong></li>
             <li class="list-group-item d-flex justify-content-between"><span>Geçerli bilet</span><strong><%= stats.ticketCount %></strong></li>

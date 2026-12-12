@@ -1,4 +1,7 @@
 <%- include('../partials/head') %>
+<%
+  const link = (t, p) => '/haberler' + (t || p > 1 ? '?' + [t ? 'tur=' + t : '', p > 1 ? 'sayfa=' + p : ''].filter(Boolean).join('&') : '');
+%>
 <section class="bh-page-head bh-perforated">
   <div class="container py-4">
     <h1 class="h2 mb-1"><i class="bi bi-megaphone"></i> Duyurular &amp; Haberler</h1>
@@ -6,6 +9,12 @@
   </div>
 </section>
 <section class="container mt-4">
+  <ul class="nav nav-pills bh-mode-tabs mb-3">
+    <li class="nav-item"><a class="nav-link <%= !type ? 'active' : '' %>" href="<%= link('', 1) %>">Tümü</a></li>
+    <li class="nav-item"><a class="nav-link <%= type === 'duyuru' ? 'active' : '' %>" href="<%= link('duyuru', 1) %>"><i class="bi bi-megaphone"></i> Duyurular</a></li>
+    <li class="nav-item"><a class="nav-link <%= type === 'haber' ? 'active' : '' %>" href="<%= link('haber', 1) %>"><i class="bi bi-newspaper"></i> Haberler</a></li>
+  </ul>
+  <p class="small text-secondary"><%= total %> kayıt<% if (pages > 1) { %> · sayfa <%= page %> / <%= pages %><% } %></p>
   <div class="row g-4">
     <% news.forEach(n => { %>
       <div class="col-md-6 col-lg-4">
@@ -23,7 +32,19 @@
         </a>
       </div>
     <% }) %>
-    <% if (!news.length) { %><p class="text-secondary">Henüz duyuru yok.</p><% } %>
+    <% if (!news.length) { %><p class="text-secondary">Bu bölümde henüz kayıt yok.</p><% } %>
   </div>
+
+  <% if (pages > 1) { %>
+    <nav class="mt-4" aria-label="Duyuru sayfaları">
+      <ul class="pagination justify-content-center bh-pagination">
+        <li class="page-item <%= page === 1 ? 'disabled' : '' %>"><a class="page-link" href="<%= link(type, page - 1) %>" aria-label="Önceki sayfa">&laquo;</a></li>
+        <% for (let p = 1; p <= pages; p++) { %>
+          <li class="page-item <%= p === page ? 'active' : '' %>"><a class="page-link" href="<%= link(type, p) %>" <%- p === page ? 'aria-current="page"' : '' %>><%= p %></a></li>
+        <% } %>
+        <li class="page-item <%= page === pages ? 'disabled' : '' %>"><a class="page-link" href="<%= link(type, page + 1) %>" aria-label="Sonraki sayfa">&raquo;</a></li>
+      </ul>
+    </nav>
+  <% } %>
 </section>
 <%- include('../partials/foot') %>

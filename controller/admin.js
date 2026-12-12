@@ -4,9 +4,10 @@ const {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question,
 } = require("../model");
 const { publicUrl, removeUpload } = require("../middleware/upload");
-const { onlineStats, dayKey } = require("../middleware/counters");
+const { onlineStats, onlineMembers, dayKey } = require("../middleware/counters");
 const { Counter } = require("../model");
 const { notify } = require("../helpers/notify");
+const { roleLabel } = require("../helpers/format");
 const waitlist = require("../helpers/waitlist");
 const seats = require("../helpers/seats");
 
@@ -37,7 +38,13 @@ exports.dashboard = async (req, res) => {
     Event.findAll({ where: { startsAt: { [Op.gt]: now } }, include: [TicketType, Category], order: [["startsAt", "ASC"]] }),
   ]);
 
-  const roles = { user: 0, vip: 0, admin: 0 };
+  const roles = { user: 0, vip: 0, editor: 0, admin: 0 };
+  // Şu an çevrimiçi üyeler (son 5 dakika)
+  const onlineList = onlineMembers();
+  const onlineUsers = onlineList.length
+    ? await User.findAll({ where: { id: onlineList.map((o) => o.userId) }, attributes: ["id", "name", "email", "role"] })
+    : [];
+  const onlineNow = onlineList.map((o) => ({ ...o, user: onlineUsers.find((u) => u.id === o.userId) })).filter((o) => o.user);
   roleRows.forEach((r) => { roles[r.role] = Number(r.count); });
 
   // Kategoriye göre ciro
@@ -71,6 +78,7 @@ exports.dashboard = async (req, res) => {
     menu: "dashboard",
     stats: { revenue: revenue || 0, ticketsSold, pendingQuestions, visitors: visitors ? visitors.value : 0, todayVisitors: visitDays[dayKey()] || 0, online: onlineStats() },
     roles,
+    onlineNow,
     recentOrders,
     upcoming,
     chart: {
@@ -478,17 +486,31 @@ exports.gallery = async (req, res) => {
   res.render("admin/gallery", { title: "Resim Galerisi", menu: "gallery", images, events });
 };
 
+// Çoklu yükleme: aynı anda en fazla 10 resim. Başlık verilmezse dosya adından üretilir.
 exports.uploadImage = async (req, res) => {
-  if (!req.file) {
-    req.flash("danger", "Lütfen bir resim seçin.");
+  const files = req.files || [];
+  if (!files.length) {
+    req.flash("danger", "Lütfen en az bir resim seçin.");
     return res.redirect("/admin/galeri");
   }
-  await GalleryImage.create({
-    title: text(req.body.title, 120),
-    eventId: int(req.body.eventId) || null,
-    filename: publicUrl(req.file),
-  });
-  req.flash("success", "Resim galeriye eklendi.");
+  const baseTitle = text(req.body.title, 110);
+  const eventId = int(req.body.eventId) || null;
+  const fromName = (f) => f.originalname.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 120);
+  await GalleryImage.bulkCreate(files.map((f, i) => ({
+    title: baseTitle ? (files.length > 1 ? `${baseTitle} (${i + 1})` : baseTitle) : fromName(f),
+    eventId,
+    filename: publicUrl(f),
+  })));
+  req.flash("success", `${files.length} resim galeriye eklendi.`);
+  res.redirect("/admin/galeri");
+};
+
+// Yüklenmiş resmin başlığını ve bağlı olduğu etkinliği düzenle
+exports.updateImage = async (req, res, next) => {
+  const img = await GalleryImage.findByPk(req.params.id);
+  if (!img) return next();
+  await img.update({ title: text(req.body.title, 120), eventId: int(req.body.eventId) || null });
+  req.flash("success", "Resim bilgileri güncellendi.");
   res.redirect("/admin/galeri");
 };
 
@@ -545,30 +567,32 @@ exports.deleteQuestion = async (req, res, next) => {
 // ======================= KULLANICILAR =======================
 exports.users = async (req, res) => {
   const q = text(req.query.q, 100);
-  const role = ["user", "vip", "admin"].includes(req.query.rol) ? req.query.rol : "";
+  const role = ["user", "vip", "editor", "admin"].includes(req.query.rol) ? req.query.rol : "";
+  const status = req.query.durum === "engelli" ? "engelli" : "";
   const where = {};
   if (q) where[Op.or] = [{ name: { [Op.like]: `%${q}%` } }, { email: { [Op.like]: `%${q}%` } }];
   if (role) where.role = role;
+  if (status) where.bannedAt = { [Op.ne]: null };
   const users = await User.findAll({
     where,
     attributes: { exclude: ["passwordHash"] },
     include: [{ model: Order, attributes: ["id", "total", "status"] }],
     order: [["createdAt", "DESC"]],
   });
-  res.render("admin/users", { title: "Kullanıcılar", menu: "users", users, q, role });
+  res.render("admin/users", { title: "Kullanıcılar", menu: "users", users, q, role, status });
 };
 
 exports.changeRole = async (req, res, next) => {
   const user = await User.findByPk(req.params.id);
   if (!user) return next();
   const role = req.body.role;
-  if (!["user", "vip", "admin"].includes(role)) {
+  if (!["user", "vip", "editor", "admin"].includes(role)) {
     req.flash("danger", "Geçersiz rol.");
   } else if (user.id === req.user.id) {
     req.flash("danger", "Kendi rolünüzü değiştiremezsiniz.");
   } else {
     await user.update({ role, vipSince: role === "vip" ? user.vipSince || new Date() : null });
-    req.flash("success", `${user.name} artık "${role === "vip" ? "VIP Üye" : role === "admin" ? "Yönetici" : "Üye"}".`);
+    req.flash("success", `${user.name} artık "${roleLabel(role)}".`);
   }
   res.redirect(req.get("Referrer") || "/admin/kullanicilar");
 };
@@ -727,4 +751,33 @@ exports.deleteSubscriber = async (req, res, next) => {
   await s.destroy();
   req.flash("success", `${s.email} bültenden çıkarıldı.`);
   res.redirect("/admin/bulten");
+};
+
+// ======================= KULLANICI ENGELLEME =======================
+// Engellenen kullanıcı hemen oturumdan düşer ve tekrar giriş yapamaz. Yöneticiler ve kişi kendisi engellenemez.
+exports.banUser = async (req, res, next) => {
+  const user = await User.findByPk(req.params.id);
+  if (!user) return next();
+  if (user.id === req.user.id) req.flash("danger", "Kendinizi engelleyemezsiniz.");
+  else if (user.role === "admin") req.flash("danger", "Yönetici hesapları engellenemez. Önce rolünü değiştirin.");
+  else {
+    await user.update({ bannedAt: new Date(), banReason: text(req.body.reason, 200) || null });
+    req.flash("success", `${user.name} engellendi. Artık giriş yapamaz.`);
+  }
+  res.redirect(req.get("Referrer") || "/admin/kullanicilar");
+};
+
+exports.unbanUser = async (req, res, next) => {
+  const user = await User.findByPk(req.params.id);
+  if (!user) return next();
+  await user.update({ bannedAt: null, banReason: null });
+  req.flash("success", `${user.name} kullanıcısının engeli kaldırıldı.`);
+  res.redirect(req.get("Referrer") || "/admin/kullanicilar");
+};
+
+// ======================= GİDEN E-POSTALAR (simülasyon) =======================
+exports.outbox = async (req, res) => {
+  const { EmailOutbox } = require("../model");
+  const emails = await EmailOutbox.findAll({ order: [["createdAt", "DESC"]], limit: 100 });
+  res.render("admin/outbox", { title: "Giden E-postalar", menu: "outbox", emails });
 };

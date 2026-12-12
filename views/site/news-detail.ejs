@@ -9,6 +9,9 @@
   </nav>
   <div class="row g-5">
     <article class="col-lg-8">
+      <% if (scheduled) { %>
+        <div class="alert alert-warning"><i class="bi bi-clock"></i> <strong>Önizleme:</strong> Bu duyuru <%= dateLong(item.publishedAt) %> tarihinde yayınlanacak. Ziyaretçiler şu an göremez.</div>
+      <% } %>
       <div class="small text-secondary mb-2">
         <% if (item.isAnnouncement) { %><span class="badge bh-pill me-1">Duyuru</span><% } else { %><span class="badge bh-badge-navy me-1">Haber</span><% } %>
         <%= dateLong(item.publishedAt) %>

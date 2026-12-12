@@ -10,7 +10,11 @@ async function loadUser(req, res, next) {
   res.locals.unreadCount = 0;
   if (req.session.userId) {
     const user = await User.findByPk(req.session.userId, { attributes: { exclude: ["passwordHash"] } });
-    if (user) {
+    if (user && user.bannedAt) {
+      // Engellenen kullanıcı açık oturumundan hemen düşer
+      delete req.session.userId;
+      req.flash("danger", `Hesabınız yönetici tarafından engellendi.${user.banReason ? ` Sebep: ${user.banReason}` : ""}`);
+    } else if (user) {
       req.user = user;
       res.locals.currentUser = user;
       const [favs, unread] = await Promise.all([

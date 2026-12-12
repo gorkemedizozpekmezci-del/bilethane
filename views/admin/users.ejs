@@ -1,40 +1,70 @@
 <%- include('partials/head') %>
+<%
+  const ROLES = [['user', 'Üye'], ['vip', 'VIP Üye'], ['editor', 'Editör'], ['admin', 'Yönetici']];
+%>
 <form class="row g-2 mb-3" method="get">
-  <div class="col-md-5"><input class="form-control" name="q" value="<%= q %>" placeholder="Ad veya e-posta ara" aria-label="Ara"></div>
+  <div class="col-md-4"><input class="form-control" name="q" value="<%= q %>" placeholder="Ad veya e-posta ara" aria-label="Ara"></div>
   <div class="col-md-3">
     <select class="form-select" name="rol" aria-label="Rol">
       <option value="">Tüm roller</option>
-      <option value="user" <%= role === 'user' ? 'selected' : '' %>>Üye</option>
-      <option value="vip" <%= role === 'vip' ? 'selected' : '' %>>VIP Üye</option>
-      <option value="admin" <%= role === 'admin' ? 'selected' : '' %>>Yönetici</option>
+      <% ROLES.forEach(([v, l]) => { %><option value="<%= v %>" <%= role === v ? 'selected' : '' %>><%= l %></option><% }) %>
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="durum" aria-label="Durum">
+      <option value="">Tüm durumlar</option>
+      <option value="engelli" <%= status === 'engelli' ? 'selected' : '' %>>Yalnızca engellenenler</option>
     </select>
   </div>
   <div class="col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-search"></i> Ara</button></div>
 </form>
+<div class="alert alert-light border small">
+  <strong>Yetki seviyeleri:</strong> <span class="badge bh-role-user">Üye</span> bilet alır ·
+  <span class="badge bh-role-vip">VIP</span> + VIP alanlar, ön satış ·
+  <span class="badge bh-role-editor">Editör</span> duyuru, galeri, soru-cevap, değerlendirme, bilet kontrolü (satış verilerini ve kullanıcıları göremez) ·
+  <span class="badge bh-role-admin">Yönetici</span> her şey.
+</div>
 <div class="bh-panel">
   <div class="table-responsive">
     <table class="table table-hover mb-0">
-      <thead><tr><th>Kullanıcı</th><th>Kayıt</th><th>Sipariş</th><th>Harcama</th><th style="width: 260px">Rol</th></tr></thead>
+      <thead><tr><th>Kullanıcı</th><th>Kayıt</th><th>Sipariş</th><th>Harcama</th><th style="width: 240px">Rol</th><th style="width: 230px">Durum</th></tr></thead>
       <tbody>
-        <% users.forEach(u => { const paid = u.Orders.filter(o => o.status === 'paid'); %>
-          <tr>
+        <% users.forEach(u => { const paid = u.Orders.filter(o => o.status === 'paid'); const self = u.id === currentUser.id; %>
+          <tr class="<%= u.bannedAt ? 'table-danger' : '' %>">
             <td><strong><%= u.name %></strong><div class="small text-secondary"><%= u.email %></div></td>
             <td class="small"><%= dateShort(u.createdAt) %></td>
             <td class="small"><%= paid.length %></td>
             <td class="small"><%= money(paid.reduce((s, o) => s + o.total, 0)) %></td>
             <td>
-              <% if (u.id === currentUser.id) { %>
+              <% if (self) { %>
                 <span class="badge bh-role-<%= u.role %>"><%= roleLabel(u.role) %></span> <small class="text-secondary">(siz)</small>
               <% } else { %>
                 <form action="/admin/kullanicilar/<%= u.id %>/rol" method="post" class="d-flex gap-2">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <select name="role" class="form-select form-select-sm" aria-label="Rol">
-                    <option value="user" <%= u.role === 'user' ? 'selected' : '' %>>Üye</option>
-                    <option value="vip" <%= u.role === 'vip' ? 'selected' : '' %>>VIP Üye</option>
-                    <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Yönetici</option>
+                    <% ROLES.forEach(([v, l]) => { %><option value="<%= v %>" <%= u.role === v ? 'selected' : '' %>><%= l %></option><% }) %>
                   </select>
                   <button class="btn btn-sm btn-outline-primary">Kaydet</button>
                 </form>
+              <% } %>
+            </td>
+            <td class="small">
+              <% if (u.bannedAt) { %>
+                <span class="badge text-bg-danger">Engelli</span> <span class="text-secondary"><%= dateShort(u.bannedAt) %></span>
+                <% if (u.banReason) { %><div class="text-secondary">Sebep: <%= u.banReason %></div><% } %>
+                <form action="/admin/kullanicilar/<%= u.id %>/engeli-kaldir" method="post" class="mt-1">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-sm btn-outline-success"><i class="bi bi-unlock"></i> Engeli kaldır</button>
+                </form>
+              <% } else if (!self && u.role !== 'admin') { %>
+                <span class="badge text-bg-success">Aktif</span>
+                <form action="/admin/kullanicilar/<%= u.id %>/engelle" method="post" class="d-flex gap-1 mt-1" data-confirm="<%= u.name %> engellensin mi? Hemen oturumdan düşer ve giriş yapamaz.">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input name="reason" class="form-control form-control-sm" placeholder="Sebep (isteğe bağlı)" maxlength="200" aria-label="Engelleme sebebi">
+                  <button class="btn btn-sm btn-outline-danger" title="Engelle" aria-label="Engelle"><i class="bi bi-slash-circle"></i></button>
+                </form>
+              <% } else { %>
+                <span class="badge text-bg-success">Aktif</span>
               <% } %>
             </td>
           </tr>

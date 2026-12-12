@@ -59,7 +59,7 @@
             <span class="badge bh-role bh-role-<%= currentUser.role %>"><%= roleLabel(currentUser.role) %></span>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <% if (currentUser.role === 'admin') { %>
+            <% if (isStaff(currentUser)) { %>
               <li><a class="dropdown-item" href="/admin"><i class="bi bi-speedometer2"></i> Yönetim Paneli</a></li>
             <% } else { %>
               <li><span class="dropdown-item-text small"><i class="bi bi-coin bh-text-vip"></i> <strong><%= num(currentUser.points) %></strong> sadakat puanı</span></li>

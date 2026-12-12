@@ -90,6 +90,16 @@ function onlineStats() {
   return { total: online.size, members, guests: online.size - members };
 }
 
+// Çevrimiçi üyeler: [{ userId, lastSeen }] (aynı üye birden çok sekmede/cihazda olsa da bir kez)
+function onlineMembers() {
+  prune();
+  const byUser = new Map();
+  for (const info of online.values()) {
+    if (info.userId && (!byUser.has(info.userId) || byUser.get(info.userId) < info.lastSeen)) byUser.set(info.userId, info.lastSeen);
+  }
+  return [...byUser.entries()].map(([userId, lastSeen]) => ({ userId, lastSeen })).sort((a, b) => b.lastSeen - a.lastSeen);
+}
+
 async function todayVisitors() {
   const d = await VisitDay.findByPk(dayKey());
   return d ? d.count : 0;
@@ -117,4 +127,4 @@ async function counters(req, res, next) {
   next();
 }
 
-module.exports = { counters, forget, onlineStats, todayVisitors, hashIp, clientIp, shouldCount, dayKey, VISIT_WINDOW_MS };
+module.exports = { counters, forget, onlineStats, onlineMembers, todayVisitors, hashIp, clientIp, shouldCount, dayKey, VISIT_WINDOW_MS };

@@ -34,9 +34,9 @@
             <div><strong data-s>-</strong><span>saniye</span></div>
           </div>
         <% } %>
-        <% const isFav = favoriteIds.includes(event.id); const canAlert = currentUser && currentUser.role !== 'admin' && (phase === 'soon' || (phase === 'presale' && !isVip)); %>
+        <% const isFav = favoriteIds.includes(event.id); const canAlert = currentUser && !isStaff(currentUser) && (phase === 'soon' || (phase === 'presale' && !isVip)); %>
         <div class="bh-hero-actions">
-          <% if (currentUser && currentUser.role !== 'admin') { %>
+          <% if (currentUser && !isStaff(currentUser)) { %>
             <form action="/favori/<%= event.id %>" method="post">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-sm bh-hero-btn <%= isFav ? 'is-on' : '' %>" aria-pressed="<%= isFav %>"><i class="bi bi-heart<%= isFav ? '-fill' : '' %>"></i> <%= isFav ? 'Favorilerde' : 'Favorilere ekle' %></button>
@@ -136,7 +136,7 @@
             <textarea name="comment" class="form-control mt-2" rows="3" maxlength="1000" placeholder="Deneyiminizi paylaşın (isteğe bağlı)" aria-label="Yorum"><%= myReview ? myReview.comment : '' %></textarea>
             <button class="btn btn-bh btn-sm mt-2"><i class="bi bi-send"></i> <%= myReview ? 'Güncelle' : 'Değerlendir' %></button>
           </form>
-        <% } else if (phase === 'past' && currentUser && currentUser.role !== 'admin') { %>
+        <% } else if (phase === 'past' && currentUser && !isStaff(currentUser)) { %>
           <p class="small text-secondary">Yalnızca bu etkinliğe bileti olan üyeler değerlendirme yapabilir.</p>
         <% } %>
 
@@ -149,7 +149,7 @@
                 <span class="bh-stars small ms-1"><% for (let i = 1; i <= 5; i++) { %><i class="bi bi-star<%= r.rating >= i ? '-fill' : '' %>"></i><% } %></span>
                 <div class="small text-secondary"><%= dateShort(r.createdAt) %></div>
               </div>
-              <% if (currentUser && (currentUser.id === r.userId || currentUser.role === 'admin')) { %>
+              <% if (currentUser && (currentUser.id === r.userId || isStaff(currentUser))) { %>
                 <form action="/degerlendirme/<%= r.id %>/sil" method="post" data-confirm="Değerlendirme silinsin mi?">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <button class="btn btn-sm btn-link text-danger p-0" aria-label="Değerlendirmeyi sil"><i class="bi bi-trash"></i></button>
@@ -166,7 +166,14 @@
       <% questions.forEach(q => { %>
         <div class="bh-qa">
           <div class="bh-qa-q"><i class="bi bi-question-circle"></i> <span><%= q.body %></span></div>
-          <div class="small text-secondary ms-4"><%= q.User ? q.User.name : 'Üye' %> · <%= dateShort(q.createdAt) %></div>
+          <div class="small text-secondary ms-4"><%= q.User ? q.User.name : 'Üye' %> · <%= dateShort(q.createdAt) %>
+            <% if (currentUser && currentUser.id === q.userId) { %>
+              <form action="/soru/<%= q.id %>/sil" method="post" class="d-inline ms-2" data-confirm="Sorunuz silinsin mi?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-link btn-sm text-danger p-0 align-baseline"><i class="bi bi-trash"></i> Sil</button>
+              </form>
+            <% } %>
+          </div>
           <% if (q.answer) { %>
             <div class="bh-qa-a"><i class="bi bi-reply-fill"></i> <span><%= q.answer %></span></div>
           <% } else { %>
@@ -191,7 +198,7 @@
       <div class="card bh-ticket-box sticky-lg-top">
         <div class="card-header d-flex justify-content-between align-items-center">
           <span class="fw-semibold"><i class="bi bi-ticket-perforated"></i> Biletler</span>
-          <% if (currentUser && currentUser.role !== 'admin') { %>
+          <% if (currentUser && !isStaff(currentUser)) { %>
             <span class="badge bh-role bh-role-<%= currentUser.role %>"><%= roleLabel(currentUser.role) %></span>
           <% } else if (!currentUser) { %>
             <span class="badge text-bg-secondary">Misafir</span>
@@ -221,7 +228,7 @@
                  const seated = isSeated(tt);
                  const wait = myWait[tt.id];
                  const offer = wait && wait.status === 'offered';
-                 const canWait = currentUser && currentUser.role !== 'admin' && !locked && phase !== 'past';
+                 const canWait = currentUser && !isStaff(currentUser) && !locked && phase !== 'past';
             %>
               <div class="bh-ticket-row <%= tt.vipOnly ? 'is-vip' : '' %> <%= locked ? 'is-locked' : '' %>">
                 <div class="flex-grow-1">
