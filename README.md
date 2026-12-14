@@ -134,6 +134,14 @@ Sitenin verileri `/api` altında JSON olarak da sunulur ([routes/api.js](routes/
 
 Hatalar `{ "error": "..." }` biçiminde ve uygun HTTP koduyla (401, 403, 404) döner. JavaScript kapalıysa sayfalar normal form gönderimiyle çalışmaya devam eder.
 
+## Geliştirici aracı: Alt + tıklama ile kodda göster
+
+Geliştirme modunda (`npm start` / `npm run dev`) sitede **Alt tuşuna basılıyken** bir öğenin üzerine gelince öğe çerçevelenir ve hangi şablon dosyasının hangi satırında yazıldığı gösterilir (form ise gideceği adres de yazar). **Alt + tıklama** o dosyayı VS Code'da o satırda açar.
+
+- Sunucu, EJS şablonlarını okurken her HTML etiketine `data-bh-src="views/site/event.ejs:286"` bilgisini ekler (`helpers/dev-inspector.js`). EJS kodlarına, tırnak içi değerlere ve script içeriğine dokunulmaz.
+- Tarayıcıdaki `public/js/dev-inspector.js` bu bilgiyi okuyup `vscode://file/...` bağlantısını açar. Chrome ilk seferde "Visual Studio Code açılsın mı?" diye sorar.
+- Yalnızca geliştirmede çalışır: `NODE_ENV=production` veya `test` iken kapalıdır; `.env` dosyasına `DEV_INSPECTOR=0` yazarak da kapatılabilir.
+
 ## Güvenlik
 
 | Tehdit | Önlem | Kod |
@@ -172,6 +180,7 @@ Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekm
 | `05-guvenlik` | CSRF, yetki yükseltme, IDOR, XSS, SQL enjeksiyonu, kaba kuvvet, oturum sabitleme, şifre saklama, güvenlik başlıkları, açık yönlendirme, dosya yükleme, fiyat/adet manipülasyonu |
 | `06-json-api` | API yanıt biçimi, filtreler, hata kodları, giriş ve CSRF gereksinimleri |
 | `07-yonetim-ve-icerik` | Planlanmış duyurular, robots.txt / lastmod, duyuru sayfalama ve filtre, galeri toplu yükleme/düzenleme, editör yetki tablosu, çevrimiçi üye listesi, kullanıcı engelleme, şifremi unuttum, kendi sorusunu silme |
+| `08-gelistirici-araci` | Alt + tıklama aracının şablonlara doğru dosya:satır eklemesi, EJS kodunu bozmaması, tüm şablonların derlenmesi, üretimde kapalı olması |
 
 ---
 

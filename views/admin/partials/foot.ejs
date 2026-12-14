@@ -3,5 +3,6 @@
 </div>
 <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/static/js/app.js"></script>
+<% if (locals.devInspector) { %><script src="/static/js/dev-inspector.js" data-root="<%= devInspector.root %>"></script><% } %>
 </body>
 </html>

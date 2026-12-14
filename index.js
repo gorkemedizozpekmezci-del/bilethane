@@ -16,6 +16,7 @@ const app = express();
 // Görünüm motoru
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+require("./helpers/dev-inspector").install(app); // geliştirmede Alt + tıklama ile öğenin kodunu VS Code'da açar
 app.disable("x-powered-by");
 // Site bir ters vekil sunucunun (proxy) arkasında yayınlanırsa gerçek ziyaretçi IP'si için TRUST_PROXY ayarlanır
 if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
