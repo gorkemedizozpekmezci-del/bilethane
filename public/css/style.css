@@ -459,3 +459,19 @@ a:hover { color: var(--bh-accent-hover); }
 .bh-pagination .page-item.active .page-link { background: var(--bh-accent); border-color: var(--bh-accent); color: #fff; }
 .bh-pagination .page-item.disabled .page-link { color: var(--bh-text-muted); background: var(--bh-surface); }
 .bh-role-editor { background: var(--bh-navy-light); color: #fff; }
+
+/* ---- Şu an X kişi bakıyor ---- */
+.bh-online-dot { width: 10px; height: 10px; border-radius: 50%; background: #2e8b57; display: inline-block; box-shadow: 0 0 0 3px rgba(46, 139, 87, 0.25); animation: bh-pulse 2s infinite; }
+@keyframes bh-pulse { 50% { box-shadow: 0 0 0 6px rgba(46, 139, 87, 0); } }
+@media (prefers-reduced-motion: reduce) { .bh-online-dot { animation: none; } }
+.bh-live-viewers { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--bh-text); background: var(--bh-surface); border: 1px solid var(--bh-border); border-radius: 999px; padding: 4px 12px; margin-bottom: 1rem; }
+
+/* ---- Hava durumu kartı ---- */
+.bh-weather { display: flex; align-items: center; gap: 16px; background: var(--bh-surface); border: 1px solid var(--bh-border); border-radius: var(--bh-radius); padding: 16px 20px; }
+.bh-weather .bh-weather-icon { font-size: 2.6rem; color: var(--bh-accent); line-height: 1; }
+.bh-weather .bh-weather-temp { font-size: 1.8rem; font-weight: 800; color: var(--bh-text); line-height: 1; }
+.bh-weather .bh-weather-meta { font-size: 0.85rem; color: var(--bh-text-muted); }
+
+/* ---- Erken kuşak ---- */
+.bh-early-badge { background: #2e8b57; color: #fff; font-weight: 600; }
+.bh-phase-badge.bh-early-bg { background: #2e8b57; color: #fff; }

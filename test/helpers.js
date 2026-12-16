@@ -12,7 +12,12 @@ const BASE = `http://127.0.0.1:${PORT}`;
 function testEnv() {
   // TRUST_PROXY: testlerde farklı ziyaretçi IP'lerini X-Forwarded-For başlığıyla taklit edebilmek için
   // VISIT_WINDOW_MS: "aynı IP 24 saatte bir sayılır" kuralını 24 saat beklemeden test etmek için (3 saniye)
-  const env = { ...process.env, PORT: String(PORT), NODE_ENV: "test", TRUST_PROXY: "1", VISIT_WINDOW_MS: "3000" };
+  // VIEWER_WINDOW_MS: "şu an X kişi bakıyor" sayacında 45 saniye beklememek için (2 saniye)
+  // WEATHER_API_URL: testler gerçek hava durumu servisine gitmez (testin kendi sahte servisi yoksa bağlantı kurulamaz)
+  const env = {
+    ...process.env, PORT: String(PORT), NODE_ENV: "test", TRUST_PROXY: "1", VISIT_WINDOW_MS: "3000", VIEWER_WINDOW_MS: "2000",
+    WEATHER_API_URL: process.env.WEATHER_API_URL || "http://127.0.0.1:9/v1/forecast",
+  };
   if (process.env.TEST_DB === "mysql") {
     env.DB_DIALECT = "mysql";
     env.DB_NAME = process.env.TEST_DB_NAME || "bilethane_test";

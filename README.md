@@ -112,6 +112,10 @@ Misafir olarak denemek için giriş yapmadan siteyi gezmeniz yeterli.
 | **Çevrimiçi üye listesi** | Genel bakışta son 5 dakikada aktif olan üyelerin adı, rolü ve son görülme zamanı | `/admin` |
 | **Şifremi unuttum** | 1 saat geçerli, tek kullanımlık sıfırlama bağlantısı. Ders projesi olduğu için gerçek e-posta gönderilmez; e-postalar panelde *Giden E-postalar* sayfasında görünür | `/sifremi-unuttum`, `/admin/e-postalar` |
 | **robots.txt** | Arama motorlarına panel/ödeme/profil gibi sayfaları taramamasını ve site haritasının yerini bildirir; `sitemap.xml` sayfaların son güncellenme tarihini (`lastmod`) içerir | `/robots.txt` |
+| **Hava durumu** | Etkinlik sayfasında etkinlik saatine ait hava tahmini (sıcaklık, yağış ihtimali, rüzgâr). Sunucu ücretsiz Open-Meteo servisinden mekanın konumuyla JSON çeker, 30 dakika önbellekte tutar; tarayıcı bunu `fetch` ile sitenin kendi API'sinden alır. Tahmin etkinliğe 16 gün kala görünür. | Etkinlik sayfası · `helpers/weather.js` |
+| **Şu an X kişi bakıyor** | Etkinlik sayfası açıkken tarayıcı 15 saniyede bir haber verir; son 45 saniyede haber veren ziyaretçiler sayılır. Aynı kişi birden çok kez sayılmaz, sekme arka plandayken istek atılmaz. | Etkinlik sayfası · `middleware/counters.js` `trackViewer` |
+| **Erken kuşak fiyatı** | Bilet türünün ilk N bileti indirimli fiyattan satılır, sonra fiyat kendiliğinden normale döner (ör. ilk 300 bilet 680 ₺, sonra 850 ₺). Bir siparişte kalan erken kuşak biletleri düşük, diğerleri normal fiyattan hesaplanır; aynı anda alan iki kişi kotayı aşamaz. | Etkinlik sayfası, kartlar, panelde bilet türleri · `helpers/sale.js` |
+| **Kamerayla QR okuma** | Kapıda bilet kontrolünde telefonun veya bilgisayarın kamerasıyla biletteki QR kod okutulur (jsQR kütüphanesi); okununca bilet hemen kontrol edilir ve sıradaki kişi için kamera yeniden açılır. Tarayıcılar kamerayı yalnızca HTTPS veya localhost'ta açar. | `/admin/bilet-kontrol` · `public/js/qr-scanner.js` |
 | **Excel'e aktarma** | Siparişler ve bülten aboneleri Türkçe Excel ile uyumlu CSV olarak | `/admin/siparisler`, `/admin/bulten` |
 
 > Zamanlanmış işler (satış alarmı, hatırlatma, bekleme listesi süresi) sunucu açıkken her dakika çalışır. Sonradan eklenen veritabanı sütunları sunucu açılışında mevcut tablolara otomatik eklenir; veriler silinmez.
@@ -129,6 +133,8 @@ Sitenin verileri `/api` altında JSON olarak da sunulur ([routes/api.js](routes/
 | GET | `/api/etkinlikler?q=&kategori=&sehir=&limit=` | Yaklaşan etkinlikler | Menüdeki arama kutusunda **yazarken anlık sonuçlar** |
 | GET | `/api/etkinlikler/:slug` | Etkinlik detayı, bilet türleri, kalan yerler | — |
 | GET | `/api/etkinlikler/:slug/koltuklar/:id` | Dolu koltuklar | Koltuk planı **15 saniyede bir canlı güncellenir** |
+| GET | `/api/etkinlikler/:slug/hava` | Etkinlik saatindeki hava tahmini (Open-Meteo'dan) | Etkinlik sayfasındaki **hava durumu kartı** |
+| GET | `/api/etkinlikler/:slug/izleyenler` | Şu an sayfaya bakan kişi sayısı | **"Şu an X kişi bakıyor"** yazısı 15 saniyede bir güncellenir |
 | GET | `/api/bildirimler` | Okunmamış bildirim sayısı (giriş gerekir) | Menüdeki **zil sayısı kendiliğinden yenilenir** |
 | POST | `/api/favoriler/:id` | Favoriye ekle/çıkar (giriş + `X-CSRF-Token` başlığı) | Kalp ikonu **sayfa yenilenmeden** çalışır |
 
@@ -190,6 +196,8 @@ Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekm
 | `06-json-api` | API yanıt biçimi, filtreler, hata kodları, giriş ve CSRF gereksinimleri |
 | `07-yonetim-ve-icerik` | Planlanmış duyurular, robots.txt / lastmod, duyuru sayfalama ve filtre, galeri toplu yükleme/düzenleme, editör yetki tablosu, çevrimiçi üye listesi, kullanıcı engelleme, şifremi unuttum, kendi sorusunu silme |
 | `08-gelistirici-araci` | Alt + tıklama aracının şablonlara doğru dosya:satır eklemesi, EJS kodunu bozmaması, tüm şablonların derlenmesi, üretimde kapalı olması |
+| `09-gorsel-linkleri` | Görsellerin internetteki adreslerinden (link) eklenmesi, tehlikeli adreslerin reddedilmesi |
+| `10-hava-izleyen-erken-qr` | Hava durumu (sahte servisle, internet gerekmez), "şu an X kişi bakıyor", erken kuşak fiyatı ve panel doğrulaması, kamerayla QR okuma sayfası |
 
 ---
 
@@ -222,7 +230,7 @@ bilethane/
 ├── controller/           # auth, site, order (sepet/ödeme/biletler), member (favori, yorum, bildirim), profile, admin, api (JSON)
 ├── routes/               # auth.js, site.js, admin.js, api.js
 ├── middleware/           # session, csrf, security (başlıklar, giriş sınırı), auth, counters, flash, upload, locals
-├── helpers/              # slug, format, sale, recommend, waitlist, seats, jobs, notify, pdf, dev-inspector
+├── helpers/              # slug, format, sale, recommend, waitlist, seats, jobs, notify, pdf, weather, dev-inspector
 ├── views/                # EJS şablonları (site/, auth/, admin/, partials/)
 ├── public/               # css, js (fetch + async/await kodları: public/js/app.js), img, uploads
 └── test/                 # node:test ile otomatik testler (npm test)

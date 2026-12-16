@@ -8,7 +8,7 @@
       </ol>
     </nav>
     <h1 class="h2 mb-1"><i class="bi bi-grid-3x3-gap"></i> <%= tt.name %> · koltuk seçimi</h1>
-    <p class="text-secondary mb-0"><%= dateLong(event.startsAt) %> · <%= event.venue %> · koltuk başına <%= money(tt.price) %></p>
+    <p class="text-secondary mb-0"><%= dateLong(event.startsAt) %> · <%= event.venue %> · koltuk başına <%= money(currentPrice(tt)) %><% if (earlyLeft(tt) > 0) { %> <span class="badge bh-early-badge"><i class="bi bi-alarm"></i> Erken kuşak · son <%= earlyLeft(tt) %> (sonra <%= money(tt.price) %>)</span><% } %></p>
   </div>
 </section>
 
@@ -17,7 +17,7 @@
     <div class="alert alert-info">Bu bilet türünde seçebileceğiniz koltuk kalmadı<% if (already >= limit) { %> (bu etkinlik için bilet limitinize ulaştınız)<% } %>.</div>
     <a href="/etkinlik/<%= event.slug %>" class="btn btn-bh-outline"><i class="bi bi-arrow-left"></i> Etkinliğe dön</a>
   <% } else { %>
-  <form action="/sepet" method="post" data-seat-form data-max="<%= max %>" data-price="<%= tt.price %>" data-api="/api/etkinlikler/<%= event.slug %>/koltuklar/<%= tt.id %>">
+  <form action="/sepet" method="post" data-seat-form data-max="<%= max %>" data-price="<%= tt.price %>" data-early-price="<%= tt.earlyPrice ?? '' %>" data-early-left="<%= earlyLeft(tt) %>" data-api="/api/etkinlikler/<%= event.slug %>/koltuklar/<%= tt.id %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <input type="hidden" name="eventId" value="<%= event.id %>">
     <div class="row g-4">

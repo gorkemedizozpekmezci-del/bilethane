@@ -13,7 +13,7 @@ const {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question, Counter,
   Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry,
 } = require("./model");
-const { makeCode, PER_EVENT_LIMIT, GROUP_MIN, GROUP_RATE, POINT_EVERY_TL } = require("./helpers/sale");
+const { makeCode, PER_EVENT_LIMIT, GROUP_MIN, GROUP_RATE, POINT_EVERY_TL, linePrices } = require("./helpers/sale");
 const seatHelper = require("./helpers/seats");
 
 // Mekan koordinatları (harita için, yaklaşık) ve numaralı koltuklu salonlar (sıra x koltuk)
@@ -124,7 +124,7 @@ async function main() {
       summary: "Kuzey Yıldızı Orkestrası ve Deniz Ay, 20.000 kişilik dev konserde ilk kez aynı sahnede.",
       description: "Yılın en çok beklenen açık hava konseri! Kuzey Yıldızı Orkestrası ve Deniz Ay, 2,5 saat sürecek özel bir programla sahnede.\n\nToplam 20.000 kişilik kapasitenin 5.000 kişilik bölümü VIP üyelere ayrılmıştır. VIP Alan biletleri sahneye en yakın bölümü, ayrı giriş kapısını ve VIP lounge erişimini kapsar.\n\nKapılar 18:30'da açılır. 7 yaş altı çocuklar etkinliğe alınmaz.",
       types: [
-        { name: "Genel Alan", description: "Ayakta, sahne önü genel alan", price: 850, capacity: 15000 },
+        { name: "Genel Alan", description: "Ayakta, sahne önü genel alan", price: 850, capacity: 15000, earlyPrice: 680, earlyQuota: 300 },
         { name: "VIP Alan", description: "Sahneye en yakın ayrılmış alan, özel giriş ve lounge", price: 2400, capacity: 5000, vipOnly: true },
       ],
     },
@@ -177,7 +177,7 @@ async function main() {
       summary: "Karla kaplı dağda iki gün boyunca elektronik ve alternatif müzik.",
       description: "Kış Ritimleri Festivali'nde 20'den fazla sanatçı iki gün boyunca üç sahnede! Kayak pistlerinin hemen yanındaki festival alanında müzik ve kış bir arada.\n\nVIP Kamp Alanı; ısıtmalı çadır, özel tuvalet ve duş alanı ile ana sahneye yakın seyir terasını içerir.",
       types: [
-        { name: "Günlük Giriş", description: "Tek gün festival girişi", price: 700, capacity: 6000 },
+        { name: "Günlük Giriş", description: "Tek gün festival girişi", price: 700, capacity: 6000, earlyPrice: 550, earlyQuota: 150 },
         { name: "2 Günlük Kombine", description: "İki gün geçerli bileklik", price: 1200, capacity: 3000 },
         { name: "VIP Kamp Alanı", description: "Isıtmalı çadır ve seyir terası", price: 3200, capacity: 500, vipOnly: true },
       ],
@@ -199,7 +199,7 @@ async function main() {
       summary: "Ece Rüzgar, sevilen şarkılarını akustik düzenlemelerle seslendiriyor.",
       description: "Yaz akşamlarının vazgeçilmez sesi Ece Rüzgar, bu kez sadece gitar ve yaylılarla sahnede.\n\nVIP ön satış genel satıştan 3 gün önce başlayacaktır.",
       types: [
-        { name: "Tribün", description: "Numarasız oturma", price: 600, capacity: 3500 },
+        { name: "Tribün", description: "Numarasız oturma", price: 600, capacity: 3500, earlyPrice: 450, earlyQuota: 100 },
         { name: "VIP Sahne Önü", description: "Sahne önü masa düzeni", price: 1500, capacity: 800, vipOnly: true },
       ],
     },
@@ -270,7 +270,8 @@ async function main() {
     if ((ticketsOf[key] || 0) + count > PER_EVENT_LIMIT[user.role]) return null;
     for (const i of items) if (i.tt.sold + i.qty > i.tt.capacity) return null;
 
-    const subtotal = items.reduce((s, i) => s + i.tt.price * i.qty, 0);
+    for (const i of items) i.prices = linePrices(i.tt, i.qty); // erken kuşak varsa ilk biletler düşük fiyattan
+    const subtotal = items.reduce((s, i) => s + i.prices.reduce((a, p) => a + p, 0), 0);
     const groupDiscount = count >= GROUP_MIN ? Math.round((subtotal * GROUP_RATE) / 100) : 0;
     const afterGroup = subtotal - groupDiscount;
     let discount = 0;
@@ -285,7 +286,7 @@ async function main() {
     for (const i of items) {
       const seated = seatHelper.isSeated(i.tt);
       for (let n = 0; n < i.qty; n++) {
-        rows.push({ code: makeCode(12), orderId: order.id, ticketTypeId: i.tt.id, price: i.tt.price, seatLabel: seated ? takeSeat(i.tt) : null });
+        rows.push({ code: makeCode(12), orderId: order.id, ticketTypeId: i.tt.id, price: i.prices[n], seatLabel: seated ? takeSeat(i.tt) : null });
       }
       i.tt.sold += i.qty;
       await i.tt.save();

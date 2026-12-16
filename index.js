@@ -27,6 +27,7 @@ app.use("/static", express.static(path.join(__dirname, "public")));
 app.use("/vendor/bootstrap", express.static(path.join(__dirname, "node_modules/bootstrap/dist")));
 app.use("/vendor/bootstrap-icons", express.static(path.join(__dirname, "node_modules/bootstrap-icons/font")));
 app.use("/vendor/chart.js", express.static(path.join(__dirname, "node_modules/chart.js/dist")));
+app.use("/vendor/jsqr", express.static(path.join(__dirname, "node_modules/jsqr/dist"))); // kapıda QR okuma
 app.use("/vendor/fonts/archivo", express.static(path.join(__dirname, "node_modules/@fontsource/archivo")));
 
 // Form verilerini okumak için (qty[3]=2 gibi iç içe alanlar için extended: true)

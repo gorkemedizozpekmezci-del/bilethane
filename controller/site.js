@@ -14,6 +14,7 @@ const upcoming = () => ({ published: true, startsAt: { [Op.gt]: new Date() } });
 const publishedNews = () => ({ publishedAt: { [Op.lte]: new Date() } });
 const NEWS_PER_PAGE = 9;
 const { isStaff } = require("../helpers/format");
+const { trackViewer } = require("../middleware/counters");
 const str = (v, max = 100) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 exports.home = async (req, res) => {
@@ -187,6 +188,7 @@ exports.eventDetail = async (req, res, next) => {
   res.render("site/event", {
     title: event.title,
     event,
+    viewers: phase === "past" ? 0 : trackViewer(event.id, req), // şu an bu sayfaya bakan kişi sayısı
     questions,
     gallery,
     news,

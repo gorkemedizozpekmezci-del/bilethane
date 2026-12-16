@@ -73,13 +73,17 @@
   if (seatForm) {
     const max = Number(seatForm.dataset.max);
     const price = Number(seatForm.dataset.price);
+    const earlyPrice = Number(seatForm.dataset.earlyPrice);
+    const earlyLeft = Number(seatForm.dataset.earlyLeft) || 0;
+    // Erken kuşak: ilk koltuklar erken kuşak fiyatından, kalanlar normal fiyattan
+    const totalFor = (n) => Math.min(n, earlyLeft) * earlyPrice + Math.max(0, n - earlyLeft) * price;
     const out = seatForm.querySelector("[data-seat-summary]");
     const submit = seatForm.querySelector("button[type=submit]");
     const fmt = new Intl.NumberFormat("tr-TR");
     const update = () => {
       const picked = [...seatForm.querySelectorAll("input[name^=seats]:checked")];
       out.textContent = picked.length
-        ? `${picked.length} koltuk: ${picked.map((i) => i.value).join(", ")} · ${fmt.format(picked.length * price)} ₺`
+        ? `${picked.length} koltuk: ${picked.map((i) => i.value).join(", ")} · ${fmt.format(totalFor(picked.length))} ₺`
         : "Henüz koltuk seçmediniz.";
       submit.disabled = picked.length === 0;
       seatForm.querySelectorAll("input[name^=seats]:not(:checked)").forEach((i) => {
@@ -231,6 +235,61 @@
       } catch { /* bağlantı sorunu: bir sonraki denemede tekrar */ }
     };
     setInterval(refresh, 15000);
+  }
+
+  // ---- 5) Etkinlik günü hava durumu: GET /api/etkinlikler/:slug/hava (sunucu Open-Meteo'dan çeker) ----
+  const weatherBox = document.querySelector("[data-weather]");
+  if (weatherBox) {
+    (async () => {
+      try {
+        const w = await getJson(weatherBox.dataset.weather);
+        weatherBox.replaceChildren();
+        if (!w.available) {
+          const p = document.createElement("span");
+          p.className = "text-secondary small";
+          p.textContent = w.reason;
+          weatherBox.append(p);
+          return;
+        }
+        const icon = document.createElement("i");
+        icon.className = `bi bi-${w.icon} bh-weather-icon`;
+        icon.setAttribute("aria-hidden", "true");
+        const temp = document.createElement("div");
+        temp.className = "bh-weather-temp";
+        temp.textContent = `${w.temperature}°C`;
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "fw-semibold";
+        title.textContent = `${w.text} · saat ${w.time.slice(11, 16)}`;
+        const meta = document.createElement("div");
+        meta.className = "bh-weather-meta";
+        meta.textContent = [
+          w.precipitationProbability !== null ? `Yağış ihtimali %${w.precipitationProbability}` : null,
+          w.windSpeed !== null ? `Rüzgâr ${w.windSpeed} km/s` : null,
+          `Kaynak: ${w.source}`,
+        ].filter(Boolean).join(" · ");
+        info.append(title, meta);
+        weatherBox.append(icon, temp, info);
+      } catch {
+        weatherBox.textContent = "Hava durumu şu an alınamadı.";
+      }
+    })();
+  }
+
+  // ---- 6) "Şu an X kişi bu etkinliğe bakıyor": GET /api/etkinlikler/:slug/izleyenler ----
+  // Sayfa açıkken 15 saniyede bir sunucuya "hâlâ buradayım" denir; sekme arka plandayken istek atılmaz.
+  const viewersBox = document.querySelector("[data-viewers]");
+  if (viewersBox) {
+    const label = viewersBox.querySelector("[data-viewers-text]");
+    const refreshViewers = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const { viewers } = await getJson(viewersBox.dataset.viewers);
+        label.textContent = viewers > 1 ? `Şu an ${viewers} kişi bu etkinliğe bakıyor` : "Şu an bu etkinliğe bakan tek kişi sizsiniz";
+      } catch { /* bağlantı sorunu: bir sonraki denemede tekrar */ }
+    };
+    setInterval(refreshViewers, 15000);
+    document.addEventListener("visibilitychange", refreshViewers);
   }
 
   // ---- 4) Bildirim sayısını kendiliğinden yenile: GET /api/bildirimler ----

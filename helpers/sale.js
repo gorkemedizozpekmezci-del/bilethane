@@ -43,12 +43,27 @@ function purchaseBlock(event, user, now = new Date()) {
   return null;
 }
 
+// ---- Erken kuşak fiyatı ----
+// Bilet türünün ilk earlyQuota bileti earlyPrice'tan satılır. Örn. ilk 500 bilet 680 ₺, sonra 850 ₺.
+// Kaç erken kuşak bileti kaldı?
+function earlyLeft(tt) {
+  if (tt.earlyPrice == null || !tt.earlyQuota || tt.earlyPrice >= tt.price) return 0;
+  return Math.max(0, tt.earlyQuota - tt.sold);
+}
+// Şu anki (sıradaki biletin) fiyatı
+const currentPrice = (tt) => (earlyLeft(tt) > 0 ? tt.earlyPrice : tt.price);
+// qty adet biletin tek tek fiyatları: önce kalan erken kuşak biletler, sonra normal fiyat
+function linePrices(tt, qty) {
+  const early = Math.min(qty, earlyLeft(tt));
+  return Array.from({ length: qty }, (_, i) => (i < early ? tt.earlyPrice : tt.price));
+}
+
 // Kartlarda "başlayan fiyatlarla" gösterilecek en düşük fiyat (önce VIP olmayan biletler)
 function minPrice(types = []) {
   const normal = types.filter((t) => !t.vipOnly);
   const pool = normal.length ? normal : types;
   if (!pool.length) return null;
-  return Math.min(...pool.map((t) => t.price));
+  return Math.min(...pool.map(currentPrice));
 }
 
 function capacityInfo(types = []) {
@@ -107,5 +122,5 @@ function limitText(role) {
 
 module.exports = {
   PER_EVENT_LIMIT, CANCEL_HOURS, VIP_PRICE, GROUP_MIN, GROUP_RATE, POINT_EVERY_TL, POINTS_MAX_RATIO, AUTO_VIP_SPEND,
-  eventPhase, purchaseBlock, minPrice, capacityInfo, userTicketsForEvent, makeCode, checkCoupon, limitText,
+  eventPhase, purchaseBlock, minPrice, earlyLeft, currentPrice, linePrices, capacityInfo, userTicketsForEvent, makeCode, checkCoupon, limitText,
 };

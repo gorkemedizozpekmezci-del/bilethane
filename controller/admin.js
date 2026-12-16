@@ -217,6 +217,8 @@ function readTicketType(body) {
     sortOrder: int(body.sortOrder) || 0,
     seatRows: seated ? seatRows : null,
     seatCols: seated ? seatCols : null,
+    earlyPrice: int(body.earlyPrice),
+    earlyQuota: int(body.earlyQuota) || null,
   };
 }
 
@@ -229,6 +231,12 @@ function validateTicketType(v, existing = null) {
   if (v.capacity !== null && v.capacity < sold) errors.push(`Kontenjan, satılmış bilet sayısından (${sold}) az olamaz.`);
   if (v.seatRows && (v.seatRows > seats.MAX_ROWS || v.seatCols > seats.MAX_COLS)) {
     errors.push(`Koltuk düzeni en fazla ${seats.MAX_ROWS} sıra ve sırada ${seats.MAX_COLS} koltuk olabilir.`);
+  }
+  // Erken kuşak: ikisi birlikte girilir, fiyat normal fiyattan düşük, adet kontenjanı aşmaz
+  if ((v.earlyPrice !== null) !== (v.earlyQuota !== null)) errors.push("Erken kuşak için hem fiyatı hem bilet sayısını girin (ya da ikisini de boş bırakın).");
+  else if (v.earlyPrice !== null) {
+    if (v.earlyPrice < 0 || v.earlyPrice >= v.price) errors.push("Erken kuşak fiyatı normal fiyattan düşük olmalıdır.");
+    if (v.earlyQuota < 1 || (v.capacity && v.earlyQuota > v.capacity)) errors.push("Erken kuşak bilet sayısı 1 ile kontenjan arasında olmalıdır.");
   }
   if (existing && sold > 0 && (existing.seatRows !== v.seatRows || existing.seatCols !== v.seatCols)) {
     errors.push("Satış yapılmış bir bilet türünün koltuk düzeni değiştirilemez.");

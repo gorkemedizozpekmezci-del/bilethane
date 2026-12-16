@@ -7,6 +7,8 @@ router.get("/kategoriler", api.categories);
 router.get("/etkinlikler", api.events);
 router.get("/etkinlikler/:slug", api.eventDetail);
 router.get("/etkinlikler/:slug/koltuklar/:typeId", api.seatMap);
+router.get("/etkinlikler/:slug/hava", api.weather);
+router.get("/etkinlikler/:slug/izleyenler", api.viewers);
 router.get("/bildirimler", api.requireLogin, api.notifications);
 router.post("/favoriler/:eventId", api.requireMember, api.toggleFavorite);
 

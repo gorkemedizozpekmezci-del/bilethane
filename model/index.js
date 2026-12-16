@@ -58,6 +58,9 @@ const TicketType = sequelize.define("TicketType", {
   // Numaralı koltuk düzeni: ikisi de doluysa bu bilet türü koltuk seçimiyle satılır (kapasite = sıra x koltuk)
   seatRows: { type: DataTypes.INTEGER },
   seatCols: { type: DataTypes.INTEGER },
+  // Erken kuşak: bu türün ilk earlyQuota bileti earlyPrice'tan satılır, sonra fiyat normale döner
+  earlyPrice: { type: DataTypes.INTEGER, validate: { min: 0 } },
+  earlyQuota: { type: DataTypes.INTEGER, validate: { min: 1 } },
 });
 
 // Kupon: yüzde veya sabit tutar indirim. Misafirler kupon kullanamaz.

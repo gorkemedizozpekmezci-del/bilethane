@@ -21,6 +21,14 @@
           <button class="btn btn-bh btn-lg text-nowrap"><i class="bi bi-search"></i> Kontrol Et</button>
         </div>
         <div class="form-text">QR okuyucu kullanıyorsanız imleç bu kutudayken okutmanız yeterli; okuyucu kodu yazıp Enter'a basar.</div>
+        <div class="mt-3">
+          <button type="button" class="btn btn-outline-primary" data-qr-start><i class="bi bi-camera"></i> Kamerayla okut</button>
+          <span class="small text-secondary ms-2" data-qr-status aria-live="polite">Telefonun veya bilgisayarın kamerasıyla biletteki QR kodu okutabilirsiniz.</span>
+        </div>
+        <div class="bh-qr-box mt-3" data-qr-box hidden>
+          <video muted playsinline aria-label="Kamera görüntüsü"></video>
+          <div class="bh-qr-frame" aria-hidden="true"></div>
+        </div>
       </form>
     </div>
 
@@ -92,4 +100,6 @@
     </div>
   </div>
 </div>
+<script src="/vendor/jsqr/jsQR.js"></script>
+<script src="/static/js/qr-scanner.js"></script>
 <%- include('partials/foot') %>

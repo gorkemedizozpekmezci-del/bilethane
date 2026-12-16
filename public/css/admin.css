@@ -53,3 +53,8 @@ body.bh-admin { background: #fff6ea; }
 .bh-check-foot { padding: .9rem 1.5rem; border-top: 1px solid #eef0f6; background: #fafafa; }
 .bh-role-editor { background: #3f5c9a; color: #fff; }
 .bh-online-dot { width: 10px; height: 10px; border-radius: 50%; background: #2e8b57; display: inline-block; box-shadow: 0 0 0 3px rgba(46, 139, 87, 0.2); }
+
+/* ---- Kamerayla QR okuma ---- */
+.bh-qr-box { position: relative; max-width: 420px; border-radius: 12px; overflow: hidden; background: #000; }
+.bh-qr-box video { width: 100%; display: block; }
+.bh-qr-frame { position: absolute; inset: 15%; border: 3px solid #e0a526; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); }

@@ -100,6 +100,28 @@ function onlineMembers() {
   return [...byUser.entries()].map(([userId, lastSeen]) => ({ userId, lastSeen })).sort((a, b) => b.lastSeen - a.lastSeen);
 }
 
+// ---- "Şu an X kişi bu etkinliğe bakıyor" ----
+// Etkinlik sayfası açık olan her ziyaretçi sayfa açıkken 15 saniyede bir haber verir (AJAX).
+// Son VIEWER_WINDOW_MS içinde haber vermeyen (sekmeyi kapatan) ziyaretçi sayıdan düşer.
+const VIEWER_WINDOW_MS = Number(process.env.VIEWER_WINDOW_MS) || 45 * 1000;
+const eventViewers = new Map(); // eventId -> Map(ziyaretçi anahtarı -> son görülme)
+
+// Ziyaretçiyi bu etkinliğin izleyicisi olarak kaydeder ve şu anki izleyici sayısını döner.
+// Ziyaretçi çerezi varsa oturumuyla, yoksa IP özetiyle tanınır (online sayacındaki kuralın aynısı).
+function trackViewer(eventId, req, now = Date.now()) {
+  if (!eventViewers.has(eventId)) eventViewers.set(eventId, new Map());
+  const viewers = eventViewers.get(eventId);
+  const ipKey = `ip:${hashIp(clientIp(req))}`;
+  if (/(?:^|;\s*)bilethane\.sid=/.test(req.headers.cookie || "")) {
+    viewers.delete(ipKey); // ilk (çerezsiz) istekte IP ile kaydedilmişti; aynı kişi iki kez sayılmasın
+    viewers.set(`s:${req.sessionID}`, now);
+  } else {
+    viewers.set(ipKey, now);
+  }
+  for (const [k, t] of viewers) if (t < now - VIEWER_WINDOW_MS) viewers.delete(k);
+  return viewers.size;
+}
+
 async function todayVisitors() {
   const d = await VisitDay.findByPk(dayKey());
   return d ? d.count : 0;
@@ -127,4 +149,4 @@ async function counters(req, res, next) {
   next();
 }
 
-module.exports = { counters, forget, onlineStats, onlineMembers, todayVisitors, hashIp, clientIp, shouldCount, dayKey, VISIT_WINDOW_MS };
+module.exports = { counters, forget, onlineStats, onlineMembers, trackViewer, VIEWER_WINDOW_MS, todayVisitors, hashIp, clientIp, shouldCount, dayKey, VISIT_WINDOW_MS };

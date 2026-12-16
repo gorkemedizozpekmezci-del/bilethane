@@ -7,6 +7,7 @@
   const cap = capacityInfo(event.TicketTypes);
   const hasVip = event.TicketTypes.some(t => t.vipOnly);
   const isFav = (locals.favoriteIds || []).includes(event.id);
+  const hasEarly = ph !== 'past' && event.TicketTypes.some(t => !t.vipOnly && earlyLeft(t) > 0);
 %>
 <div class="card bh-card h-100">
   <div class="bh-card-media">
@@ -24,6 +25,8 @@
       <span class="bh-phase-badge bh-phase-soon">Yakında</span>
     <% } else if (cap.capacity && cap.percent >= 85) { %>
       <span class="bh-phase-badge bh-phase-low">Son biletler</span>
+    <% } else if (hasEarly) { %>
+      <span class="bh-phase-badge bh-early-bg"><i class="bi bi-alarm"></i> Erken kuşak</span>
     <% } %>
   </a>
   <% if (currentUser && !isStaff(currentUser)) { %>

@@ -7,6 +7,8 @@ const {
 const sale = require("../helpers/sale");
 const seats = require("../helpers/seats");
 const waitlist = require("../helpers/waitlist");
+const weather = require("../helpers/weather");
+const { trackViewer } = require("../middleware/counters");
 
 const upcoming = () => ({ published: true, startsAt: { [Op.gt]: new Date() } });
 const str = (v, max = 100) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -42,6 +44,8 @@ exports.index = (req, res) => {
       { method: "GET", path: "/api/etkinlikler?q=&kategori=&sehir=&limit=", description: "Yaklaşan etkinlikler (arama ve filtre)" },
       { method: "GET", path: "/api/etkinlikler/:slug", description: "Etkinlik detayı, bilet türleri ve kalan yerler" },
       { method: "GET", path: "/api/etkinlikler/:slug/koltuklar/:typeId", description: "Numaralı koltuk düzeni ve dolu koltuklar" },
+      { method: "GET", path: "/api/etkinlikler/:slug/hava", description: "Etkinlik saatindeki hava tahmini (Open-Meteo, 16 gün kala)" },
+      { method: "GET", path: "/api/etkinlikler/:slug/izleyenler", description: "Şu an bu etkinliğin sayfasına bakan kişi sayısı" },
       { method: "GET", path: "/api/bildirimler", description: "Okunmamış bildirim sayısı ve son bildirimler (giriş gerekir)" },
       { method: "POST", path: "/api/favoriler/:eventId", description: "Favoriye ekle/çıkar (giriş ve X-CSRF-Token başlığı gerekir)" },
     ],
@@ -92,12 +96,28 @@ exports.eventDetail = async (req, res) => {
       name: t.name,
       description: t.description,
       price: t.price,
+      currentPrice: sale.currentPrice(t), // erken kuşak varsa düşük fiyat
+      earlyBird: t.earlyQuota ? { price: t.earlyPrice, quota: t.earlyQuota, left: sale.earlyLeft(t) } : null,
       vipOnly: t.vipOnly,
       capacity: t.capacity,
       available: Math.max(0, t.capacity - t.sold - (held[t.id] || 0)),
       seated: seats.isSeated(t),
     })),
   });
+};
+
+// GET /api/etkinlikler/:slug/hava — etkinlik saatindeki hava tahmini
+exports.weather = async (req, res) => {
+  const e = await Event.findOne({ where: { slug: req.params.slug, published: true } });
+  if (!e) return res.status(404).json({ error: "Etkinlik bulunamadı." });
+  res.json({ event: e.slug, startsAt: e.startsAt, venue: e.venue, city: e.city, ...(await weather.forecastFor(e)) });
+};
+
+// GET /api/etkinlikler/:slug/izleyenler — sayfa açıkken 15 saniyede bir çağrılır
+exports.viewers = async (req, res) => {
+  const e = await Event.findOne({ where: { slug: req.params.slug, published: true }, attributes: ["id"] });
+  if (!e) return res.status(404).json({ error: "Etkinlik bulunamadı." });
+  res.json({ viewers: trackViewer(e.id, req) });
 };
 
 // GET /api/etkinlikler/:slug/koltuklar/:typeId

@@ -21,7 +21,12 @@
                   <td><%= l.ticketType.name %> <% if (l.ticketType.vipOnly) { %><span class="badge bh-vip-badge"><i class="bi bi-gem"></i> VIP</span><% } %>
                     <% if (l.seats) { %><div class="small text-secondary"><i class="bi bi-grid-3x3-gap"></i> Koltuk: <%= l.seats.join(', ') %></div><% } %></td>
                   <td class="text-center"><%= l.qty %></td>
-                  <td class="text-end"><%= money(l.ticketType.price) %></td>
+                  <td class="text-end">
+                    <% if (l.earlyCount) { %>
+                      <span class="text-success"><%= money(l.ticketType.earlyPrice) %></span> <span class="small text-secondary">× <%= l.earlyCount %> erken kuşak</span>
+                      <% if (l.earlyCount < l.qty) { %><br><%= money(l.ticketType.price) %> <span class="small text-secondary">× <%= l.qty - l.earlyCount %></span><% } %>
+                    <% } else { %><%= money(l.ticketType.price) %><% } %>
+                  </td>
                   <td class="text-end"><%= money(l.lineTotal) %></td>
                 </tr>
               <% }) %>

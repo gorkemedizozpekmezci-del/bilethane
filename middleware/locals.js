@@ -8,6 +8,8 @@ function baseLocals(req, res, next) {
   Object.assign(res.locals, format, {
     eventPhase: sale.eventPhase,
     minPrice: sale.minPrice,
+    earlyLeft: sale.earlyLeft,
+    currentPrice: sale.currentPrice,
     capacityInfo: sale.capacityInfo,
     PER_EVENT_LIMIT: sale.PER_EVENT_LIMIT,
     VIP_PRICE: sale.VIP_PRICE,

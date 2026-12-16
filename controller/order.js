@@ -58,8 +58,12 @@ async function buildCart(user, cart, { transaction } = {}) {
     if (item.qty > left) {
       return { error: left > 0 ? `"${tt.name}" için yalnızca ${left} bilet kaldı.` : `"${tt.name}" biletleri tükendi.`, event };
     }
-    lines.push({ ticketType: tt, qty: item.qty, seats: seatList, heldOthers, lineTotal: tt.price * item.qty });
-    subtotal += tt.price * item.qty;
+    // Erken kuşak: ilk biletler düşük fiyattan, kalanlar normal fiyattan
+    const prices = sale.linePrices(tt, item.qty);
+    const lineTotal = prices.reduce((s, p) => s + p, 0);
+    const earlyCount = prices.filter((p) => p !== tt.price).length;
+    lines.push({ ticketType: tt, qty: item.qty, seats: seatList, heldOthers, prices, earlyCount, lineTotal });
+    subtotal += lineTotal;
     count += item.qty;
   }
 
@@ -242,12 +246,18 @@ exports.confirm = async (req, res) => {
 
     // Kontenjanı güvenli şekilde düş: yalnızca (başkalarına ayrılanlar hariç) yeterli yer varsa güncellenir
     for (const line of summary.lines) {
-      const maxSold = line.ticketType.capacity - line.qty - Math.max(0, line.heldOthers);
+      let maxSold = line.ticketType.capacity - line.qty - Math.max(0, line.heldOthers);
+      // Erken kuşak fiyatından bilet alınıyorsa, o biletler bu arada başkasına satılmamış olmalı
+      if (line.earlyCount) maxSold = Math.min(maxSold, line.ticketType.earlyQuota - line.earlyCount);
       const [affected] = await TicketType.update(
         { sold: sequelize.literal(`sold + ${line.qty}`) },
         { where: { id: line.ticketType.id, sold: { [Op.lte]: maxSold } }, transaction: t },
       );
-      if (!affected) throw new PurchaseError(`"${line.ticketType.name}" için yeterli bilet kalmadı.`);
+      if (!affected) {
+        throw new PurchaseError(line.earlyCount
+          ? `"${line.ticketType.name}" erken kuşak biletleri az önce tükendi; fiyat güncellendi, lütfen sepetinizi kontrol edin.`
+          : `"${line.ticketType.name}" için yeterli bilet kalmadı.`);
+      }
     }
 
     if (summary.coupon) {
@@ -284,7 +294,7 @@ exports.confirm = async (req, res) => {
     for (const line of summary.lines) {
       for (let i = 0; i < line.qty; i++) {
         tickets.push({
-          code: sale.makeCode(12), orderId: order.id, ticketTypeId: line.ticketType.id, price: line.ticketType.price,
+          code: sale.makeCode(12), orderId: order.id, ticketTypeId: line.ticketType.id, price: line.prices[i],
           seatLabel: line.seats ? line.seats[i] : null,
         });
       }

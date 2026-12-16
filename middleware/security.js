@@ -23,7 +23,7 @@ function securityHeaders(req, res, next) {
   res.setHeader("X-Content-Type-Options", "nosniff"); // tarayıcı dosya türünü tahmin etmesin
   res.setHeader("X-Frame-Options", "SAMEORIGIN"); // tıklama korsanlığına (clickjacking) karşı
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
   next();
 }
