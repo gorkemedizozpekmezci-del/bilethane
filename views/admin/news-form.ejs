@@ -45,7 +45,11 @@
             </div>
           <% } %>
           <label class="form-label" for="image">Görsel</label>
-          <input type="file" class="form-control" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+          <input type="file" class="form-control mb-2" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+          <label class="form-label small" for="imageUrl">veya görselin internetteki adresi (link)</label>
+          <input type="url" class="form-control mb-1" id="imageUrl" name="imageUrl" maxlength="255" placeholder="https://images.unsplash.com/photo-..."
+                 value="<%= item.imageUrl !== undefined ? item.imageUrl : (/^https?:\/\//i.test(item.image || '') ? item.image : '') %>">
+          <div class="form-text mb-3">Dosya seçilirse dosya kullanılır. Görsel bu adresten doğrudan sitede gösterilir.</div>
         </div>
       </div>
       <button class="btn btn-bh w-100"><i class="bi bi-check-lg"></i> <%= item.id ? 'Kaydet' : 'Yayınla' %></button>

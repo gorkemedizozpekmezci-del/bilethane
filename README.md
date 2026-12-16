@@ -134,6 +134,14 @@ Sitenin verileri `/api` altında JSON olarak da sunulur ([routes/api.js](routes/
 
 Hatalar `{ "error": "..." }` biçiminde ve uygun HTTP koduyla (401, 403, 404) döner. JavaScript kapalıysa sayfalar normal form gönderimiyle çalışmaya devam eder.
 
+## Görseller: internetteki adreslerinden (link)
+
+Etkinlik, duyuru ve galeri görselleri bilgisayardan yüklenebildiği gibi **internetteki adresleriyle (link)** de eklenebilir. Örnek verilerdeki tüm görseller [Unsplash](https://unsplash.com)'in ücretsiz kullanılabilen fotoğraflarıdır ve doğrudan oradan çekilir; veritabanında yalnızca adres saklanır (`seed.js` başındaki `EVENT_PHOTOS`).
+
+- Panelde etkinlik ve duyuru formunda "Görselin internetteki adresi", galeride "Görsel adresleri (her satıra bir link)" alanı var.
+- Güvenlik politikası (CSP) dış görsellere izin verir (`img-src https: http:`); adresler `readImageUrl` ile doğrulanır.
+- İnternet bağlantısı yoksa veya adres bozuksa görselin yerine yer tutucu gösterilir (`public/js/app.js`).
+
 ## Geliştirici aracı: Alt + tıklama ile kodda göster
 
 Geliştirme modunda (`npm start` / `npm run dev`) sitede **Alt tuşuna basılıyken** bir öğenin üzerine gelince öğe çerçevelenir ve hangi şablon dosyasının hangi satırında yazıldığı gösterilir (form ise gideceği adres de yazar). **Alt + tıklama** o dosyayı VS Code'da o satırda açar.
@@ -157,6 +165,7 @@ Geliştirme modunda (`npm start` / `npm run dev`) sitede **Alt tuşuna basılıy
 | Tarayıcı saldırıları | Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy | `middleware/security.js` |
 | Açık yönlendirme | Giriş sonrası yalnızca site içi adreslere dönülür | `controller/auth.js` |
 | Dosya yükleme | Yalnızca JPG/PNG/WEBP/GIF, en fazla 5 MB, rastgele dosya adı | `middleware/upload.js` |
+| Görsel adresi (link) | Yalnızca `http(s)://` adresleri; tırnak, boşluk, parantez ve `javascript:` gibi adresler reddedilir | `middleware/upload.js` `readImageUrl` |
 | Fiyat manipülasyonu | Tutar, indirim ve kontenjan her zaman sunucuda, transaction içinde hesaplanır | `controller/order.js` |
 | Veritabanı | Uygulama yalnızca kendi veritabanlarına yetkili ayrı kullanıcıyla bağlanır; şifreler `.env`'de | `config/db.js` |
 
@@ -191,8 +200,8 @@ Testler Node.js'in kendi test aracıyla (`node:test`) yazıldı; ek paket gerekm
 | **Site Map** | `/site-haritasi` (HTML: sayfalar, kategoriler, yaklaşan ve geçmiş etkinlikler, duyurular, üye sayfaları), `/sitemap.xml` (arama motorları için, `lastmod` ve `priority` ile) ve `/robots.txt` – `controller/site.js` |
 | **Ziyaretçi Sayacı** | **IP tabanlı:** aynı IP adresi 24 saatte yalnızca bir kez sayılır; sayfayı yenilemek (F5), başka sayfaya geçmek, yeni tarayıcı açmak veya çerez silmek sayıyı artırmaz, 24 saat sonra tekrar gelince sayılır. IP'ler açık değil SHA-256 özeti olarak saklanır (`Visitors` tablosu); toplam `Counters`, günlük sayılar `VisitDays` tablosunda. Altbilgide toplam ve bugünkü sayı, panelde 14 günlük grafik – `middleware/counters.js` |
 | **Online Kullanıcı Sayısı** | Son 5 dakikada siteye istek yapan ziyaretçiler (üye/misafir ayrımıyla). Çerezli ziyaretçi oturumuyla, çerez saklamayan istemci IP'siyle tanınır; sayfa yenilemek sayıyı şişirmez. Yönetim panelinde çevrimiçi üyelerin isim listesi – `middleware/counters.js` |
-| **Duyuru-Haber Modülü** | `/haberler` (sayfalama, duyuru/haber filtresi), `/haber/:slug`; panelden ekle/düzenle/sil, görsel yükleme, etkinlikle ilişkilendirme, ileri tarihli (planlanmış) yayın |
-| **Resim Galerisi** | `/galeri` (etkinliğe göre filtre, büyütme); panelden toplu yükleme (10 resme kadar), başlık/etkinlik düzenleme, silme – `middleware/upload.js` (multer, tür ve boyut kontrolü) |
+| **Duyuru-Haber Modülü** | `/haberler` (sayfalama, duyuru/haber filtresi), `/haber/:slug`; panelden ekle/düzenle/sil, görsel yükleme veya görsel adresi (link), etkinlikle ilişkilendirme, ileri tarihli (planlanmış) yayın |
+| **Resim Galerisi** | `/galeri` (etkinliğe göre filtre, büyütme); panelden toplu yükleme (10 resme kadar) veya görsel adresleriyle (link) ekleme, başlık/etkinlik düzenleme, silme – `middleware/upload.js` (multer, tür ve boyut kontrolü) |
 | **Admin Panel ve Kullanıcı Yetkilendirmesi** | `/admin`; roller: user / vip / editor / admin (editör yalnızca içerik yönetir), kullanıcı engelleme, şifremi unuttum – `middleware/auth.js` (`requireLogin`, `requireRole`), `routes/admin.js`, bcrypt ile şifre, oturum sabitleme koruması |
 | **CSRF** | Tüm POST isteklerinde token kontrolü – `middleware/csrf.js` (Synchronizer Token yöntemi) |
 | **Slugify** | `/etkinlik/yildizlar-altinda-buyuk-konser`, `/kategori/mac`, `/haber/...` – `helpers/slug.js` (Türkçe karakter desteği, benzersiz slug) |
@@ -213,7 +222,7 @@ bilethane/
 ├── controller/           # auth, site, order (sepet/ödeme/biletler), member (favori, yorum, bildirim), profile, admin, api (JSON)
 ├── routes/               # auth.js, site.js, admin.js, api.js
 ├── middleware/           # session, csrf, security (başlıklar, giriş sınırı), auth, counters, flash, upload, locals
-├── helpers/              # slug, format, sale, recommend, waitlist, seats, jobs, notify, pdf, poster
+├── helpers/              # slug, format, sale, recommend, waitlist, seats, jobs, notify, pdf, dev-inspector
 ├── views/                # EJS şablonları (site/, auth/, admin/, partials/)
 ├── public/               # css, js (fetch + async/await kodları: public/js/app.js), img, uploads
 └── test/                 # node:test ile otomatik testler (npm test)

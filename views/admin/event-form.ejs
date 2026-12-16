@@ -68,7 +68,12 @@
               <label class="form-check-label" for="removeImage">Görseli kaldır</label>
             </div>
           <% } %>
-          <input type="file" class="form-control mb-3" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Görsel yükle">
+          <label class="form-label small" for="image">Bilgisayardan görsel yükle</label>
+          <input type="file" class="form-control mb-2" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+          <label class="form-label small" for="imageUrl">veya görselin internetteki adresi (link)</label>
+          <input type="url" class="form-control mb-1" id="imageUrl" name="imageUrl" maxlength="255" placeholder="https://images.unsplash.com/photo-..."
+                 value="<%= event.imageUrl !== undefined ? event.imageUrl : (/^https?:\/\//i.test(event.image || '') ? event.image : '') %>">
+          <div class="form-text mb-3">Dosya seçilirse dosya kullanılır. Görsel bu adresten doğrudan sitede gösterilir.</div>
           <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="published" name="published" <%= event.published ? 'checked' : '' %>>
             <label class="form-check-label" for="published">Sitede yayınla</label>

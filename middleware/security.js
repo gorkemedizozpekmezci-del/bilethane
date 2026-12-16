@@ -8,7 +8,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https: http:", // etkinlik görselleri internetteki adreslerinden (link) de çekilebilir
   "font-src 'self'",
   "connect-src 'self'",
   "frame-src https://www.openstreetmap.org",

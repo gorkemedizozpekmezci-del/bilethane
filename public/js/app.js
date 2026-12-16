@@ -91,6 +91,18 @@
   }
 })();
 
+// İnternetten (link ile) çekilen bir görsel açılamazsa (bağlantı yok, adres bozuk) yer tutucu gösterilir
+(() => {
+  const fallback = (img) => {
+    if (img.dataset.fallback || !/^https?:/i.test(img.getAttribute("src") || "")) return;
+    img.dataset.fallback = "1";
+    img.src = "/static/img/placeholder.svg";
+  };
+  document.addEventListener("error", (e) => { if (e.target.tagName === "IMG") fallback(e.target); }, true);
+  // Bu dosya yüklenmeden önce hata vermiş görseller
+  document.querySelectorAll("img").forEach((img) => { if (img.complete && img.naturalWidth === 0) fallback(img); });
+})();
+
 // =====================================================================
 // JSON API kullanan özellikler (fetch + async/await)
 // =====================================================================

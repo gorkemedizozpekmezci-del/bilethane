@@ -13,7 +13,6 @@ const {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question, Counter,
   Favorite, Review, SaleAlert, Notification, Subscriber, WaitlistEntry,
 } = require("./model");
-const { poster } = require("./helpers/poster");
 const { makeCode, PER_EVENT_LIMIT, GROUP_MIN, GROUP_RATE, POINT_EVERY_TL } = require("./helpers/sale");
 const seatHelper = require("./helpers/seats");
 
@@ -47,10 +46,21 @@ const rand = () => {
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 const between = (a, b) => a + Math.floor(rand() * (b - a + 1));
 
-function writePoster(name, opts) {
-  fs.writeFileSync(path.join(SEED_DIR, `${name}.svg`), poster(opts));
-  return `/static/uploads/seed/${name}.svg`;
-}
+// Görseller internetteki adreslerinden (link) çekilir: Unsplash'in ücretsiz kullanılabilen fotoğrafları.
+// Veritabanına yalnızca adres yazılır; sayfa görseli doğrudan bu adresten gösterir.
+const photo = (id, w = 1200) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
+const EVENT_PHOTOS = {
+  konser: photo("1470229722913-7c0e2dbbafd3"), // büyük sahne ve kalabalık
+  derbi: photo("1522778119026-d647f0596c20"), // stadyum
+  talk: photo("1585699324551-f6c309eedeca"), // stüdyo sahnesi ve seyirci
+  standup: photo("1527224857830-43a7acc85260"), // "LAUGH" neon yazı
+  hamlet: photo("1503095396549-807759245b35"), // tiyatro perdesi
+  festival: photo("1492684223066-81342ee5ff30"), // konfeti ve kalabalık
+  basket: photo("1504450758481-7338eba7524a"), // basketbol salonu
+  akustik: photo("1510915361894-db8b60106cb1"), // akustik gitar
+  soylesi: photo("1540575467063-178a50c2df87"), // konferans salonu
+  yazsonu: photo("1429962714451-bb934ecdc4ec"), // açık hava konseri, gün batımı
+};
 
 async function resetDatabase() {
   const isSqlite = sequelize.getDialect() === "sqlite";
@@ -215,9 +225,7 @@ async function main() {
   const events = {};
   for (const e of eventData) {
     const cat = cats[e.cat];
-    const image = writePoster(`etkinlik-${e.key}`, {
-      title: e.title, subtitle: `${e.venue} · ${e.city}`, color: cat.color,
-    });
+    const image = EVENT_PHOTOS[e.key];
     const ev = await Event.create({
       title: e.title, categoryId: cat.id, summary: e.summary, description: e.description,
       venue: e.venue, city: e.city, startsAt: e.startsAt, presaleStartsAt: e.presaleStartsAt || null,
@@ -460,28 +468,26 @@ async function main() {
   ];
   for (const n of newsData) {
     const ev = n.event ? events[n.event] : null;
-    const cat = ev ? Object.values(cats).find((c) => c.id === ev.categoryId) : null;
-    const image = writePoster(`haber-${n.key}`, {
-      title: n.title, label: n.isAnnouncement ? "Duyuru" : "Haber",
-      color: cat ? cat.color : "#1b2a4e",
-    });
+    // Etkinliğe bağlı duyuru o etkinliğin görselini, diğerleri genel bir görseli kullanır (link)
+    const NEWS_PHOTOS = { "vip-uyelik": photo("1493225457124-a3eb161ffa5f"), "yilbasi-plan": photo("1506157786151-b8491531f063") };
+    const image = ev ? EVENT_PHOTOS[n.event] : NEWS_PHOTOS[n.key] || null;
     await News.create({ title: n.title, summary: n.summary, body: n.body, isAnnouncement: n.isAnnouncement, eventId: ev ? ev.id : null, publishedAt: n.publishedAt, image });
   }
 
   // ---------------- Galeri ----------------
   const galleryData = [
-    { title: "Sahne ışıkları", event: "yazsonu", color: "#cf4520" },
-    { title: "Kalabalığın enerjisi", event: "yazsonu", color: "#1b2a4e" },
-    { title: "Gün batımında sahne", event: "yazsonu", color: "#3f5c9a" },
-    { title: "Final şarkısı", event: "yazsonu", color: "#7e2a14" },
-    { title: "Boğaziçi Arena tribünleri", event: "derbi", color: "#1b2a4e" },
-    { title: "Kadıköy Sahne salonu", event: "talk", color: "#3f5c9a" },
-    { title: "Ege Sahnesi provası", event: "hamlet", color: "#7e2a14" },
-    { title: "Festival alanı", event: "festival", color: "#a8361a" },
+    { title: "Sahne ışıkları", event: "yazsonu", photo: "1459749411175-04bf5292ceea" },
+    { title: "Kalabalığın enerjisi", event: "yazsonu", photo: "1501386761578-eac5c94b800a" },
+    { title: "Işık gösterisi", event: "yazsonu", photo: "1540039155733-5bb30b53aa14" },
+    { title: "Final şarkısı", event: "yazsonu", photo: "1514525253161-7a46d19cd819" },
+    { title: "Maç öncesi saha", event: "derbi", photo: "1574629810360-7efbbe195018" },
+    { title: "Kadıköy Sahne mikrofonu", event: "talk", photo: "1516280440614-37939bbacd81" },
+    { title: "Ege Sahnesi provası", event: "hamlet", photo: "1507676184212-d03ab07a01bf" },
+    { title: "Festival alanı", event: "festival", photo: "1533174072545-7a4b6ad7a6c3" },
   ];
   for (let i = 0; i < galleryData.length; i++) {
     const g = galleryData[i];
-    const filename = writePoster(`galeri-${i + 1}`, { title: g.title, label: "Galeri", color: g.color, width: 800, height: i % 2 ? 600 : 500 });
+    const filename = photo(g.photo, 1000);
     await GalleryImage.create({ title: g.title, filename, eventId: events[g.event].id });
   }
 

@@ -2,9 +2,11 @@
 <div class="bh-panel mb-4">
   <div class="bh-panel-head"><i class="bi bi-cloud-upload"></i> <strong>Resim yükle</strong><span class="ms-auto small text-secondary">Aynı anda en fazla 10 resim seçebilirsiniz</span></div>
   <form action="/admin/galeri?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data" class="bh-panel-body row g-3 align-items-end">
-    <div class="col-md-4">
+    <div class="col-md-4 align-self-start">
       <label class="form-label" for="images">Resimler (JPG, PNG, WEBP, GIF · her biri en fazla 5 MB)</label>
-      <input type="file" class="form-control" id="images" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
+      <input type="file" class="form-control" id="images" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+      <label class="form-label small mt-2" for="imageUrls">veya görsel adresleri (her satıra bir link)</label>
+      <textarea class="form-control" id="imageUrls" name="imageUrls" rows="2" placeholder="https://images.unsplash.com/photo-..."></textarea>
     </div>
     <div class="col-md-3">
       <label class="form-label" for="title">Başlık <small class="text-secondary">(boşsa dosya adı)</small></label>

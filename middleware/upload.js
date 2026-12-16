@@ -34,4 +34,18 @@ function removeUpload(url) {
   fs.unlink(file, () => {});
 }
 
-module.exports = { upload, publicUrl, removeUpload };
+// İnternetteki bir görselin adresi (link) ile görsel ekleme.
+// Yalnızca http(s) adresleri kabul edilir; tırnak, boşluk ve parantez içeremez
+// (adres hem <img src="..."> hem de CSS url('...') içinde kullanılıyor).
+const IMAGE_URL = /^https?:\/\/[^\s"'<>()\\]+$/i;
+function readImageUrl(value) {
+  const url = String(value || "").trim();
+  if (!url) return { url: null };
+  if (url.length > 255 || !IMAGE_URL.test(url)) {
+    return { error: "Görsel adresi http:// veya https:// ile başlayan geçerli bir bağlantı olmalıdır (en fazla 255 karakter)." };
+  }
+  return { url };
+}
+const isExternal = (src) => /^https?:\/\//i.test(String(src || ""));
+
+module.exports = { upload, publicUrl, removeUpload, readImageUrl, isExternal };

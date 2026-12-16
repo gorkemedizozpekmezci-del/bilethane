@@ -3,7 +3,7 @@ const { Op } = require("sequelize");
 const {
   sequelize, User, Category, Event, TicketType, Coupon, Order, Ticket, News, GalleryImage, Question,
 } = require("../model");
-const { publicUrl, removeUpload } = require("../middleware/upload");
+const { publicUrl, removeUpload, readImageUrl } = require("../middleware/upload");
 const { onlineStats, onlineMembers, dayKey } = require("../middleware/counters");
 const { Counter } = require("../model");
 const { notify } = require("../helpers/notify");
@@ -144,12 +144,14 @@ exports.newEvent = (req, res) => renderEventForm(res, { published: true });
 
 exports.createEvent = async (req, res) => {
   const v = readEventForm(req.body);
+  const link = readImageUrl(req.body.imageUrl); // dosya yerine görselin internetteki adresi
   const errors = await validateEvent(v);
+  if (link.error) errors.push(link.error);
   if (errors.length) {
     if (req.file) removeUpload(publicUrl(req.file));
-    return renderEventForm(res, v, errors, 422);
+    return renderEventForm(res, { ...v, imageUrl: req.body.imageUrl }, errors, 422);
   }
-  const event = await Event.create({ ...v, image: publicUrl(req.file) });
+  const event = await Event.create({ ...v, image: req.file ? publicUrl(req.file) : link.url });
   req.flash("success", "Etkinlik oluşturuldu. Şimdi bilet türlerini ekleyin.");
   res.redirect(`/admin/etkinlikler/${event.id}/duzenle#biletler`);
 };
@@ -164,10 +166,12 @@ exports.updateEvent = async (req, res, next) => {
   const event = await Event.findByPk(req.params.id);
   if (!event) return next();
   const v = readEventForm(req.body);
+  const link = readImageUrl(req.body.imageUrl);
   const errors = await validateEvent(v);
+  if (link.error) errors.push(link.error);
   if (errors.length) {
     if (req.file) removeUpload(publicUrl(req.file));
-    return renderEventForm(res, { ...v, id: event.id, slug: event.slug, image: event.image }, errors, 422);
+    return renderEventForm(res, { ...v, id: event.id, slug: event.slug, image: event.image, imageUrl: req.body.imageUrl }, errors, 422);
   }
   if (req.file) {
     removeUpload(event.image);
@@ -175,6 +179,9 @@ exports.updateEvent = async (req, res, next) => {
   } else if (bool(req.body.removeImage)) {
     removeUpload(event.image);
     v.image = null;
+  } else if (link.url && link.url !== event.image) {
+    removeUpload(event.image); // eski yüklenmiş dosya varsa silinir
+    v.image = link.url;
   }
   await event.update(v);
   req.flash("success", "Etkinlik güncellendi.");
@@ -431,12 +438,14 @@ exports.newNews = (req, res) => renderNewsForm(res, { isAnnouncement: true, publ
 
 exports.createNews = async (req, res) => {
   const v = readNews(req.body);
+  const link = readImageUrl(req.body.imageUrl);
   const errors = validateNews(v);
+  if (link.error) errors.push(link.error);
   if (errors.length) {
     if (req.file) removeUpload(publicUrl(req.file));
-    return renderNewsForm(res, v, errors, 422);
+    return renderNewsForm(res, { ...v, imageUrl: req.body.imageUrl }, errors, 422);
   }
-  await News.create({ ...v, image: publicUrl(req.file) });
+  await News.create({ ...v, image: req.file ? publicUrl(req.file) : link.url });
   req.flash("success", "Duyuru yayınlandı.");
   res.redirect("/admin/haberler");
 };
@@ -451,10 +460,12 @@ exports.updateNews = async (req, res, next) => {
   const item = await News.findByPk(req.params.id);
   if (!item) return next();
   const v = readNews(req.body);
+  const link = readImageUrl(req.body.imageUrl);
   const errors = validateNews(v);
+  if (link.error) errors.push(link.error);
   if (errors.length) {
     if (req.file) removeUpload(publicUrl(req.file));
-    return renderNewsForm(res, { ...v, id: item.id, image: item.image }, errors, 422);
+    return renderNewsForm(res, { ...v, id: item.id, image: item.image, imageUrl: req.body.imageUrl }, errors, 422);
   }
   if (req.file) {
     removeUpload(item.image);
@@ -462,6 +473,9 @@ exports.updateNews = async (req, res, next) => {
   } else if (bool(req.body.removeImage)) {
     removeUpload(item.image);
     v.image = null;
+  } else if (link.url && link.url !== item.image) {
+    removeUpload(item.image);
+    v.image = link.url;
   }
   await item.update(v);
   req.flash("success", "Duyuru güncellendi.");
@@ -487,21 +501,32 @@ exports.gallery = async (req, res) => {
 };
 
 // Çoklu yükleme: aynı anda en fazla 10 resim. Başlık verilmezse dosya adından üretilir.
+// Galeriye ekleme: bilgisayardan dosya (en fazla 10) ve/veya her satıra bir görsel adresi (link)
 exports.uploadImage = async (req, res) => {
   const files = req.files || [];
-  if (!files.length) {
-    req.flash("danger", "Lütfen en az bir resim seçin.");
+  const lines = String(req.body.imageUrls || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 20);
+  const links = lines.map(readImageUrl);
+  if (links.some((l) => l.error)) {
+    files.forEach((f) => removeUpload(publicUrl(f)));
+    req.flash("danger", links.find((l) => l.error).error);
+    return res.redirect("/admin/galeri");
+  }
+  const sources = [
+    ...files.map((f) => ({ src: publicUrl(f), name: f.originalname.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 120) })),
+    ...links.map((l) => ({ src: l.url, name: "Galeri görseli" })),
+  ];
+  if (!sources.length) {
+    req.flash("danger", "Lütfen en az bir resim seçin veya bir görsel adresi girin.");
     return res.redirect("/admin/galeri");
   }
   const baseTitle = text(req.body.title, 110);
   const eventId = int(req.body.eventId) || null;
-  const fromName = (f) => f.originalname.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 120);
-  await GalleryImage.bulkCreate(files.map((f, i) => ({
-    title: baseTitle ? (files.length > 1 ? `${baseTitle} (${i + 1})` : baseTitle) : fromName(f),
+  await GalleryImage.bulkCreate(sources.map((s, i) => ({
+    title: baseTitle ? (sources.length > 1 ? `${baseTitle} (${i + 1})` : baseTitle) : s.name,
     eventId,
-    filename: publicUrl(f),
+    filename: s.src,
   })));
-  req.flash("success", `${files.length} resim galeriye eklendi.`);
+  req.flash("success", `${sources.length} resim galeriye eklendi.`);
   res.redirect("/admin/galeri");
 };
 
